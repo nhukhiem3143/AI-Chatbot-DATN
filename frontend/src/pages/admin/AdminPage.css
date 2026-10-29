@@ -1,0 +1,29 @@
+/* Dùng chung cho các trang admin (Dashboard, Tài liệu RAG) */
+
+/* ---------- Tình trạng dịch vụ ---------- */
+.svc-list { display: flex; flex-direction: column; gap: 10px; }
+.svc { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border: 1px solid var(--border); border-radius: 12px; background: #fafbff; }
+.svc-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.svc-dot.ok { background: var(--green); box-shadow: 0 0 0 4px rgba(16, 185, 129, .18); }
+.svc-dot.warn { background: var(--amber); box-shadow: 0 0 0 4px rgba(245, 158, 11, .2); }
+.svc-dot.down { background: var(--rose); box-shadow: 0 0 0 4px rgba(244, 63, 94, .2); }
+.svc-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.svc-main b { display: inline-flex; align-items: center; gap: 6px; font-family: ui-monospace, monospace; font-size: 13px; }
+.svc-main small, .svc-meta small { color: var(--muted); }
+.svc-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+
+/* ---------- Tài liệu RAG ---------- */
+.grid-docs { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: stretch; }
+.docs-left { display: flex; flex-direction: column; gap: 12px; justify-content: space-between; }
+.docs-left .dropzone { min-height: 150px; }
+.upload-cat { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.docs-chart { padding-bottom: 12px; }
+.docs-donut { display: grid; grid-template-columns: 130px 1fr; gap: 12px; align-items: center; }
+.file-cell { display: flex; align-items: center; gap: 12px; }
+.file-cell > div { display: flex; flex-direction: column; line-height: 1.35; }
+.file-cell small { color: var(--muted); display: inline-flex; align-items: center; gap: 4px; }
+.file-ico { width: 38px; height: 38px; border-radius: 10px; background: var(--primary-50); color: var(--primary); display: grid; place-items: center; flex: none; }
+
+@media (max-width: 1100px) {
+  .grid-docs { grid-template-columns: minmax(0, 1fr); }
+}

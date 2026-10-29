@@ -1,0 +1,63 @@
+{
+  "greeting": [
+    "Xin chào! Mình là trợ lý tư vấn học tập. Bạn cần tra điểm, lịch học, hay hỏi về quy chế và tuyển sinh?",
+    "Chào bạn! Mình có thể giúp bạn tra cứu thông tin học tập hoặc giải đáp quy chế của trường. Bạn muốn hỏi gì nào?"
+  ],
+  "thanks": [
+    "Không có gì! Cần gì thêm bạn cứ hỏi mình nhé.",
+    "Rất vui được giúp bạn. Còn thắc mắc nào khác không?"
+  ],
+  "goodbye": [
+    "Tạm biệt bạn! Chúc bạn học tốt.",
+    "Hẹn gặp lại bạn nhé. Chúc bạn một ngày thật tốt lành!"
+  ],
+  "about_bot": [
+    "Mình là chatbot tư vấn học tập của trường. Mình tra được điểm, GPA, lịch học, lịch thi, học phí, tiến độ tín chỉ của chính bạn (cần đăng nhập), giải đáp quy chế - tuyển sinh, và gợi ý kế hoạch học tập."
+  ],
+  "empathy": [
+    "Mình nghe bạn rồi. Áp lực học tập đôi khi rất nặng nề, và cảm thấy như vậy là điều bình thường. Nếu bạn muốn, mình có thể cùng bạn xem lại điểm số và lên kế hoạch học tập nhẹ nhàng hơn.",
+    "Cảm ơn bạn đã chia sẻ. Bạn không phải một mình đâu. Mình có thể giúp bạn sắp xếp lại việc học, hoặc bạn cũng có thể trò chuyện với cố vấn học tập hay phòng công tác sinh viên của trường nhé."
+  ],
+  "out_of_scope": [
+    "Câu hỏi này nằm ngoài phạm vi của mình. Mình chỉ hỗ trợ tư vấn học tập, tra cứu thông tin sinh viên, quy chế và tuyển sinh của trường.",
+    "Xin lỗi, mình chưa hỗ trợ được nội dung này. Bạn thử hỏi về điểm số, lịch học, quy chế hoặc tuyển sinh nhé."
+  ],
+  "privacy_refusal": [
+    "Mình chỉ có thể cung cấp thông tin của chính bạn. Dữ liệu của người khác được bảo mật, mình không thể tra cứu giúp.",
+    "Vì quyền riêng tư, mình không thể xem hay chia sẻ thông tin cá nhân của người khác. Nếu cần, bạn hãy liên hệ phòng Đào tạo hoặc nhờ chính bạn đó tự tra cứu nhé."
+  ],
+  "need_login": [
+    "Để xem thông tin cá nhân, bạn cần đăng nhập tài khoản sinh viên trước nhé.",
+    "Mình cần bạn đăng nhập bằng tài khoản sinh viên để tra cứu thông tin này."
+  ],
+  "clarify": [
+    "Mình chưa hiểu rõ ý bạn. Bạn có thể nói cụ thể hơn không? Ví dụ: xem điểm, lịch học, học phí, hay quy chế?",
+    "Bạn muốn hỏi về vấn đề gì ạ? Bạn có thể nêu rõ hơn để mình hỗ trợ chính xác nhé."
+  ],
+  "clarify_two": [
+    "Mình chưa chắc ý bạn. Bạn muốn {a} hay {b}?"
+  ],
+  "intent_labels": {
+    "tra_diem": "xem điểm",
+    "tra_gpa": "xem GPA / xếp loại học lực",
+    "tra_lich_hoc": "xem lịch học",
+    "tra_lich_thi": "xem lịch thi",
+    "tra_hoc_phi": "xem học phí / công nợ",
+    "tra_thong_tin_sv": "xem thông tin cá nhân",
+    "tra_tin_chi": "xem tiến độ tín chỉ",
+    "tra_canh_bao_hoc_vu": "xem cảnh báo học vụ / số buổi vắng",
+    "tu_van_hoc_tap": "xin tư vấn học tập",
+    "rag_quy_che_dao_tao": "hỏi quy chế đào tạo",
+    "rag_tot_nghiep": "hỏi điều kiện tốt nghiệp",
+    "rag_hoc_bong_ky_luat": "hỏi học bổng / chính sách / kỷ luật",
+    "rag_tuyen_sinh": "hỏi tuyển sinh",
+    "tra_thong_tin_nguoi_khac": "tra thông tin người khác",
+    "chao_hoi": "chào hỏi",
+    "cam_on": "cảm ơn",
+    "tam_su_buon": "tâm sự",
+    "tam_biet": "tạm biệt",
+    "hoi_ve_bot": "hỏi về chatbot",
+    "ngoai_pham_vi": "hỏi chuyện ngoài phạm vi",
+    "mo_ho": "hỏi chung chung"
+  }
+}

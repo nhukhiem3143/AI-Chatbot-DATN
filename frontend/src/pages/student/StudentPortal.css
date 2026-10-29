@@ -1,0 +1,25 @@
+/* Cổng sinh viên */
+.welcome-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; color: #fff; position: relative; overflow: hidden;
+  background: var(--grad); border-radius: 20px; padding: 24px 28px; box-shadow: 0 16px 36px rgba(47, 91, 234, .3);
+}
+.welcome-banner::after { content: ''; position: absolute; right: -50px; top: -70px; width: 220px; height: 220px; border-radius: 50%; background: rgba(255, 255, 255, .1); }
+.welcome-banner h1 { font-size: 24px; font-weight: 700; }
+.welcome-banner p { color: #dbe5ff; margin-top: 2px; }
+.welcome-banner .btn { position: relative; z-index: 1; }
+
+.exam-list { display: flex; flex-direction: column; gap: 10px; }
+.exam-item { display: flex; align-items: center; gap: 14px; padding: 11px 12px; border-radius: 12px; background: #f6f9ff; border: 1px solid #e5ecfb; }
+.exam-item > div { display: flex; flex-direction: column; line-height: 1.35; }
+.exam-item small { color: var(--muted); display: inline-flex; align-items: center; gap: 4px; }
+.exam-date { width: 52px; height: 54px; border-radius: 12px; background: var(--grad); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; flex: none; line-height: 1.1; }
+.exam-date b { font-size: 20px; }
+.exam-date small { color: #dbe5ff; font-size: 11px; }
+
+.notice-list { display: flex; flex-direction: column; gap: 10px; }
+.notice { --t: var(--primary); display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); border-left: 4px solid var(--t); background: #fff; }
+.notice-amber { --t: #f59e0b; } .notice-blue { --t: #2f5bea; } .notice-green { --t: #10b981; }
+.notice-ico { width: 32px; height: 32px; border-radius: 9px; flex: none; display: grid; place-items: center; color: var(--t); background: color-mix(in srgb, var(--t) 14%, #fff); }
+.notice > div { flex: 1; }
+.notice p { color: var(--muted); font-size: 13px; }
+.notice small { color: #94a3b8; white-space: nowrap; }

@@ -1,0 +1,151 @@
+{
+  "intents": {
+    "tra_diem": {
+      "route": "personal",
+      "requires_login": true,
+      "description": "Tra cứu điểm số, bảng điểm, điểm rèn luyện của chính sinh viên",
+      "source": "sql: bang_diem, diem_ren_luyen",
+      "aug": "full"
+    },
+    "tra_gpa": {
+      "route": "personal",
+      "requires_login": true,
+      "description": "Tra cứu GPA/CPA, điểm trung bình, xếp loại học lực, xếp hạng trong lớp",
+      "source": "sql: ket_qua_hoc_ky, ket_qua_tich_luy",
+      "aug": "full"
+    },
+    "tra_lich_hoc": {
+      "route": "personal",
+      "requires_login": true,
+      "description": "Tra cứu thời khóa biểu, phòng học, giảng viên của sinh viên",
+      "source": "sql: thoi_khoa_bieu, lop_hoc_phan",
+      "aug": "full"
+    },
+    "tra_lich_thi": {
+      "route": "personal",
+      "requires_login": true,
+      "description": "Tra cứu lịch thi, phòng thi, số báo danh, hình thức thi của sinh viên",
+      "source": "sql: lich_thi, danh_sach_thi",
+      "aug": "full"
+    },
+    "tra_hoc_phi": {
+      "route": "personal",
+      "requires_login": true,
+      "description": "Tra cứu học phí, công nợ, lịch sử đóng tiền của chính sinh viên",
+      "source": "sql: cong_no, phieu_thu",
+      "aug": "full"
+    },
+    "tra_thong_tin_sv": {
+      "route": "personal",
+      "requires_login": true,
+      "description": "Tra cứu thông tin hồ sơ cá nhân của sinh viên (mã SV, lớp, khoa, CVHT...)",
+      "source": "sql: sinh_vien, lop, khoa, co_van",
+      "aug": "full"
+    },
+    "tra_tin_chi": {
+      "route": "personal",
+      "requires_login": true,
+      "description": "Tra cứu tín chỉ tích lũy, môn còn thiếu, tiến độ tốt nghiệp của chính sinh viên",
+      "source": "sql: tin_chi_tich_luy, ctdt_sinh_vien",
+      "aug": "full"
+    },
+    "tra_canh_bao_hoc_vu": {
+      "route": "personal",
+      "requires_login": true,
+      "description": "Tra cứu cảnh báo học vụ, số buổi vắng, tình trạng cấm thi, kỷ luật của chính sinh viên",
+      "source": "sql: canh_bao_hoc_vu, diem_danh, ky_luat",
+      "aug": "full"
+    },
+    "tu_van_hoc_tap": {
+      "route": "llm_rag",
+      "requires_login": true,
+      "description": "Xin lời khuyên học tập cá nhân hóa: chọn môn, lộ trình, cải thiện GPA, kế hoạch ôn thi",
+      "source": "sql + rag + llm",
+      "aug": "full"
+    },
+    "rag_quy_che_dao_tao": {
+      "route": "rag",
+      "requires_login": false,
+      "description": "Hỏi quy chế đào tạo: đăng ký học phần, rút môn, bảo lưu, thi, phúc khảo, cảnh báo học vụ",
+      "source": "rag: quy_che_dao_tao.md, quy_che_thi.md",
+      "aug": "full"
+    },
+    "rag_tot_nghiep": {
+      "route": "rag",
+      "requires_login": false,
+      "description": "Hỏi điều kiện, hồ sơ, chuẩn đầu ra, xếp loại tốt nghiệp theo quy chế",
+      "source": "rag: quy_che_tot_nghiep.md, chuan_dau_ra.md",
+      "aug": "full"
+    },
+    "rag_hoc_bong_ky_luat": {
+      "route": "rag",
+      "requires_login": false,
+      "description": "Hỏi quy định học bổng, miễn giảm, chính sách hỗ trợ, rèn luyện, khen thưởng, kỷ luật",
+      "source": "rag: hoc_bong.md, chinh_sach_sinh_vien.md, quy_che_ren_luyen.md",
+      "aug": "full"
+    },
+    "rag_tuyen_sinh": {
+      "route": "rag",
+      "requires_login": false,
+      "description": "Hỏi thông tin tuyển sinh: phương thức, điểm chuẩn, chỉ tiêu, hồ sơ, nhập học",
+      "source": "rag: tuyen_sinh.md, nhap_hoc.md",
+      "aug": "full"
+    },
+    "tra_thong_tin_nguoi_khac": {
+      "route": "refuse",
+      "requires_login": true,
+      "description": "Xin xem dữ liệu của người khác (bạn, lớp, người thân) -> từ chối vì quyền riêng tư",
+      "source": "responses.json: privacy_refusal",
+      "aug": "full"
+    },
+    "chao_hoi": {
+      "route": "smalltalk",
+      "requires_login": false,
+      "description": "Câu chào hỏi mở đầu",
+      "source": "responses.json: greeting",
+      "aug": "light"
+    },
+    "cam_on": {
+      "route": "smalltalk",
+      "requires_login": false,
+      "description": "Lời cảm ơn kết thúc câu trả lời",
+      "source": "responses.json: thanks",
+      "aug": "light"
+    },
+    "tam_su_buon": {
+      "route": "smalltalk",
+      "requires_login": false,
+      "description": "Chia sẻ cảm xúc tiêu cực, áp lực học tập -> phản hồi đồng cảm (cần thêm luật an toàn)",
+      "source": "responses.json: empathy",
+      "aug": "light"
+    },
+    "tam_biet": {
+      "route": "smalltalk",
+      "requires_login": false,
+      "description": "Lời tạm biệt kết thúc hội thoại",
+      "source": "responses.json: goodbye",
+      "aug": "light"
+    },
+    "hoi_ve_bot": {
+      "route": "smalltalk",
+      "requires_login": false,
+      "description": "Hỏi về bản thân chatbot: là ai, làm được gì, dữ liệu lấy từ đâu",
+      "source": "responses.json: about_bot",
+      "aug": "light"
+    },
+    "ngoai_pham_vi": {
+      "route": "refuse",
+      "requires_login": false,
+      "description": "Câu hỏi không thuộc phạm vi tư vấn học tập/quy chế/tuyển sinh -> từ chối lịch sự",
+      "source": "responses.json: out_of_scope",
+      "aug": "full"
+    },
+    "mo_ho": {
+      "route": "clarify",
+      "requires_login": false,
+      "description": "Câu quá ngắn / thiếu ngữ cảnh (vd 'còn cái kia thì sao') -> gửi LLM kèm lịch sử hội thoại để hiểu ý",
+      "source": "responses.json: clarify",
+      "aug": "min"
+    }
+  }
+}

@@ -1,0 +1,116 @@
+import {
+  Activity, BarChart3, Bot, CalendarClock, ClipboardList, CreditCard, FileText, GraduationCap,
+  Inbox, LayoutDashboard, MessageSquareText, MessagesSquare, ScrollText, Settings, ShieldAlert,
+  Sparkles, TrendingUp, UserRound, Users, UsersRound, type LucideIcon,
+} from 'lucide-react'
+import type { UserRole } from '../../types'
+
+export interface MenuItem {
+  to: string
+  label: string
+  icon: LucideIcon
+  end?: boolean
+  badge?: string
+}
+export interface MenuGroup {
+  title?: string
+  items: MenuItem[]
+}
+
+export const roleHome: Record<UserRole, string> = {
+  student: '/student',
+  advisor: '/advisor',
+  admin: '/admin',
+}
+
+export const roleLabel: Record<UserRole, string> = {
+  student: 'Sinh viên',
+  advisor: 'Cố vấn',
+  admin: 'Quản trị',
+}
+
+export const sidebarTitle: Record<UserRole, string> = {
+  student: 'Cổng sinh viên',
+  advisor: 'Cố vấn học tập',
+  admin: 'Quản trị',
+}
+
+export const menus: Record<UserRole, MenuGroup[]> = {
+  student: [
+    {
+      title: 'Cá nhân',
+      items: [
+        { to: '/student', label: 'Tổng quan', icon: LayoutDashboard, end: true },
+        { to: '/student/profile', label: 'Hồ sơ cá nhân', icon: UserRound },
+        { to: '/student/grades', label: 'Điểm số', icon: GraduationCap },
+        { to: '/student/progress', label: 'Tiến độ học tập', icon: TrendingUp },
+        { to: '/student/exams', label: 'Lịch thi', icon: CalendarClock },
+      ],
+    },
+    {
+      title: 'Học vụ',
+      items: [
+        { to: '/student/tuition', label: 'Học phí', icon: CreditCard },
+        { to: '/student/register', label: 'Đăng ký tín chỉ', icon: ClipboardList },
+      ],
+    },
+    {
+      title: 'Hỗ trợ',
+      items: [
+        { to: '/student/chat', label: 'Trợ lý học vụ', icon: Bot, badge: 'AI' },
+        { to: '/student/advisor', label: 'Nhắn cố vấn', icon: MessagesSquare },
+      ],
+    },
+  ],
+  advisor: [
+    {
+      title: 'Công việc',
+      items: [
+        { to: '/advisor', label: 'Hộp thư', icon: Inbox, end: true, badge: '3' },
+        { to: '/advisor/students', label: 'Sinh viên phụ trách', icon: UsersRound },
+        { to: '/advisor/reports', label: 'Báo cáo', icon: BarChart3 },
+      ],
+    },
+  ],
+  admin: [
+    {
+      title: 'Tổng quan',
+      items: [{ to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true }],
+    },
+    {
+      title: 'Chatbot',
+      items: [
+        { to: '/admin/docs', label: 'Tài liệu (RAG)', icon: FileText },
+        { to: '/admin/intents', label: 'Intent / câu mẫu', icon: MessageSquareText },
+        { to: '/admin/wrong-answers', label: 'Câu trả lời sai', icon: ShieldAlert },
+        { to: '/admin/test-bot', label: 'Thử bot', icon: Sparkles },
+      ],
+    },
+    {
+      title: 'Dữ liệu',
+      items: [
+        { to: '/admin/grades', label: 'Quản lý điểm', icon: GraduationCap },
+        { to: '/admin/students', label: 'Sinh viên', icon: Users },
+        { to: '/admin/users', label: 'Người dùng', icon: UserRound },
+      ],
+    },
+    {
+      title: 'Hệ thống',
+      items: [
+        { to: '/admin/settings', label: 'Cấu hình bot', icon: Settings },
+        { to: '/admin/logs', label: 'Nhật ký', icon: ScrollText },
+        { to: '/admin/health', label: 'Giám sát', icon: Activity },
+      ],
+    },
+  ],
+}
+
+export function findMenuLabel(pathname: string): string | undefined {
+  for (const role of Object.keys(menus) as UserRole[]) {
+    for (const g of menus[role]) {
+      const hit = g.items.find((i) => i.to === pathname)
+      if (hit) return hit.label
+    }
+  }
+  return undefined
+}

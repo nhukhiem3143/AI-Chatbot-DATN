@@ -1,0 +1,104 @@
+import { useEffect, useRef, useState } from 'react'
+import { BookOpenCheck, CalendarClock, GraduationCap, History, Plus, Sparkles } from 'lucide-react'
+import { useAuth } from '../../context/AuthContext'
+import { useChat } from '../../hooks/useChat'
+import MessageBubble from '../../components/Chat/MessageBubble'
+import TypingIndicator from '../../components/Chat/TypingIndicator'
+import ChatInput from '../../components/Chat/ChatInput'
+import '../../components/Chat/Chat.css'
+import './ChatPage.css'
+
+const SUGGESTIONS = [
+  { icon: GraduationCap, color: 'blue', title: 'Điểm kỳ này của tôi', sub: 'Xem bảng điểm', q: 'Điểm kỳ này của tôi' },
+  { icon: CalendarClock, color: 'teal', title: 'Điều kiện tốt nghiệp', sub: 'Quy chế đào tạo', q: 'Điều kiện tốt nghiệp là gì?' },
+  { icon: BookOpenCheck, color: 'violet', title: 'Quy chế học lại', sub: 'Học lại, cải thiện điểm', q: 'Quy chế học lại như thế nào?' },
+]
+
+/** Trang chat lớn: lịch sử bên trái, khung hội thoại ở giữa. */
+export default function ChatPage({ testMode = false }: { testMode?: boolean }) {
+  const { user } = useAuth()
+  const role = user?.role ?? 'guest'
+  const chat = useChat({ role, studentId: user?.studentId })
+  const [showHistory, setShowHistory] = useState(false)
+  const endRef = useRef<HTMLDivElement>(null)
+
+  const firstName = user?.name.split(' ').slice(-1)[0] ?? 'bạn'
+  const initial = firstName[0] ?? 'B'
+  const empty = chat.messages.length === 0
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+  }, [chat.messages, chat.typing, chat.activeId])
+
+  const groups = (['Hôm nay', 'Tuần trước'] as const)
+    .map((g) => ({ g, items: chat.conversations.filter((c) => c.group === g) }))
+    .filter((x) => x.items.length)
+
+  return (
+    <div className="chatpage">
+      <aside className={`chat-history ${showHistory ? 'open' : ''}`}>
+        <button className="btn btn-primary chat-new" onClick={() => { chat.newChat(); setShowHistory(false) }}>
+          <Plus size={16} /> Cuộc trò chuyện mới
+        </button>
+        <div className="chat-history-scroll">
+          {groups.map(({ g, items }) => (
+            <div key={g}>
+              <div className="chat-history-group">{g}</div>
+              {items.map((c) => (
+                <button
+                  key={c.id}
+                  className={`chat-history-item ${c.id === chat.activeId ? 'on' : ''}`}
+                  onClick={() => { chat.setActiveId(c.id); setShowHistory(false) }}
+                >
+                  {c.title}
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
+      </aside>
+
+      <section className="chat-main">
+        <div className="chat-topbar">
+          <button className="btn btn-outline btn-sm chat-history-toggle" onClick={() => setShowHistory((s) => !s)}>
+            <History size={15} /> Lịch sử
+          </button>
+          <b>{testMode ? 'Thử bot' : 'Trợ lý học vụ'}</b>
+          <span className="badge badge-green"><i className="live-dot" /> Trực tuyến</span>
+        </div>
+
+        <div className="chat-scroll">
+          {empty ? (
+            <div className="chat-welcome">
+              <span className="welcome-orb"><Sparkles size={26} /></span>
+              <h1>{testMode ? 'Thử nghiệm trợ lý' : `Chào ${firstName}, mình giúp được gì?`}</h1>
+              <p>Hỏi về điểm, lịch thi, học phí hoặc quy chế</p>
+              <div className="suggest-grid">
+                {SUGGESTIONS.map((s) => (
+                  <button key={s.title} className={`suggest suggest-${s.color}`} onClick={() => chat.send(s.q)}>
+                    <span className="suggest-ico"><s.icon size={18} /></span>
+                    <b>{s.title}</b>
+                    <small>{s.sub}</small>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="chat-thread">
+              {chat.messages.map((m) => (
+                <MessageBubble key={m.id} msg={m} userInitial={initial} onRate={chat.rate} onEscalate={chat.escalate} />
+              ))}
+              {chat.typing && <TypingIndicator />}
+              <div ref={endRef} />
+            </div>
+          )}
+        </div>
+
+        <div className="chat-dock">
+          <ChatInput onSend={(t, f) => chat.send(t, f)} disabled={chat.typing} placeholder="Nhập câu hỏi... (Enter để gửi, Shift+Enter xuống dòng)" />
+          <small>Trợ lý có thể nhầm lẫn. Với vấn đề quan trọng, hãy chuyển cho cố vấn để xác nhận.</small>
+        </div>
+      </section>
+    </div>
+  )
+}

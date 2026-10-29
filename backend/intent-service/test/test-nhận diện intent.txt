@@ -1,0 +1,36 @@
+TỔNG HỢP
+Tổng số câu hỏi: 151
+Số lượng theo action: ask_login=56, clarify=4, llm_fallback=23, rag=40, refuse=7, reply=21
+Số lượng theo route: clarify=4, llm_fallback=23, llm_rag=4, personal=52, rag=40, refuse=7, smalltalk=21
+
+TỔNG HỢP
+Tổng số câu hỏi: 100
+Số lượng theo action: llm_fallback=6, rag=94
+Số lượng theo route: llm_fallback=6, rag=94
+
+{
+  "confidence_threshold": 0.4,
+  "margin_threshold": 0.10,
+  "min_words": 2,
+  "history_turns": 6,
+  "superclass_thresholds": {
+    "rag": 0.42,
+    "personal": 0.55,
+    "llm_rag": 0.70,
+    "smalltalk": 0.55,
+    "refuse": 0.60,
+    "clarify": 0.50
+  },
+  "tuned_on": "valid",
+  "target_accuracy_answered": 0.95,
+  "valid_coverage": 0.9192,
+  "valid_accuracy_answered": 0.9543
+}
+
+
+
+
+
+
+
+

@@ -1,0 +1,106 @@
+# Compose gốc: rag + intent + ai (chưa có frontend/data-service/mysql/redis)
+#
+# Lần đầu:
+#   cp backend/rag-service/.env.example backend/rag-service/.env
+#   cp backend/ai-service/.env.example  backend/ai-service/.env     # rồi điền DEEPSEEK_API_KEY
+#   docker compose run --rm intent-train        # train intent -> backend/intent-service/models/
+#   docker compose up -d --build                # rag-service nạp data xong -> ai-service mới khởi động
+#
+# Nạp lại data thủ công (sau khi sửa file trong backend/rag-service/input):
+#   docker compose run --rm rag-service
+#   docker compose restart ai-service
+#
+# Thử: curl -N -X POST http://localhost:8000/api/chat -H "Content-Type: application/json" \
+#        -d '{"message":"điều kiện tốt nghiệp là gì"}'
+
+services:
+  # ===== job nạp dữ liệu: chạy 1 lần rồi thoát (file không đổi sẽ được bỏ qua nhờ so hash) =====
+  rag-service:
+    build: ./backend/rag-service
+    container_name: rag-service
+    restart: "no"
+    command: ["python", "build_db.py"]
+    environment:
+      DATA_INPUT: /app/input
+      CHROMA_DB_PATH: /app/chroma-db
+      MODEL_EMBEDDING: ${MODEL_EMBEDDING:-BAAI/bge-m3}
+    volumes:
+      - ./backend/rag-service/input:/app/input
+      - ./backend/rag-service/chroma-db:/app/chroma-db
+      - hf_cache:/root/.cache/huggingface
+    env_file:
+      - ./backend/rag-service/.env
+
+  intent-service:
+    build: ./backend/intent-service
+    container_name: intent-service
+    ports: ["8001:8001"]
+    environment:
+      LOG_UNCLEAR: "true"
+    volumes:
+      - ./backend/intent-service/models:/app/models
+      - ./backend/intent-service/config:/app/config:ro
+      - ./backend/intent-service/logs:/app/logs
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+
+  ai-service:
+    build: ./backend/ai-service
+    container_name: ai-service
+    ports: ["8000:8000"]
+    env_file: ./backend/ai-service/.env
+    environment:
+      # environment ghi đè env_file: dùng đường dẫn / tên service trong Docker
+      INTENT_SERVICE_URL: http://intent-service:8001
+      CHROMA_DB_PATH: /app/chroma-db
+      ABBREVIATIONS_PATH: /app/intent-config/abbreviations.json
+      BACKEND_API_URL: http://data-service:3000/api/chatbot
+    volumes:
+      # Chroma cần quyền ghi (SQLite lock/WAL) nên KHÔNG dùng :ro cho thư mục này
+      - ./backend/rag-service/chroma-db:/app/chroma-db
+      - ./backend/intent-service/config:/app/intent-config:ro
+      - hf_cache:/root/.cache/huggingface
+    depends_on:
+      rag-service:
+        condition: service_completed_successfully
+      intent-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 20s
+      timeout: 5s
+      retries: 10
+      start_period: 300s   # lần đầu phải tải bge-m3 + reranker (~4GB)
+    restart: unless-stopped
+
+  # ===== job train intent: chỉ chạy khi gọi đích danh (profile tools) =====
+  intent-train:
+    build: ./backend/intent-service
+    profiles: ["tools"]
+    command: python train.py
+    volumes:
+      - ./backend/intent-service/models:/app/models
+      - ./backend/intent-service/dataset:/app/dataset
+      - ./backend/intent-service/config:/app/config:ro
+      
+  # ===== giao diện web (React build sẵn, phục vụ bằng nginx) =====
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_AI_URL: ""            # để trống: gọi /api/chat cùng origin, nginx chuyển tới ai-service
+        VITE_CHAT_MOCK: "false"    # true = chat giả lập, không cần backend
+        VITE_USE_MOCK: "true"      # đăng nhập/admin/cố vấn dùng dữ liệu mẫu tới khi có data-service
+    container_name: frontend
+    ports: ["${FRONTEND_PORT:-5173}:80"]
+    # Không depends_on ai-service: ai-service chờ rag-service nạp xong (có thể vài phút)
+    # nên để giao diện lên trước; nginx tự phân giải ai-service khi có request.
+    restart: unless-stopped
+
+volumes:
+  hf_cache:

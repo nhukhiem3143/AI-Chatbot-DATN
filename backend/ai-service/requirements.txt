@@ -1,0 +1,14 @@
+fastapi>=0.110
+uvicorn[standard]>=0.29
+requests>=2.31
+pydantic>=2.0
+python-dotenv>=1.0
+pyyaml>=6.0
+openai>=1.30
+sentence-transformers>=3.0
+langchain-core>=0.3,<0.4
+langchain-chroma>=0.2,<0.3
+# Phải cùng dải phiên bản với rag-service/requirements.txt để đọc được chroma-db
+chromadb>=0.5,<1.0
+# torch được cài riêng trong Dockerfile (bản CPU cho nhẹ).
+# Chạy local không dùng Docker thì tự cài: pip install torch

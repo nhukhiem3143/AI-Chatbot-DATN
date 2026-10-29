@@ -1,0 +1,175 @@
+# File Tree: AI-Chatbot-DATN
+
+**Generated:** 10/27/2026, 7:01:59 PM
+**Root Path:** `/home/chatbot/AI-Chatbot-DATN`
+
+```
+├── 📁 backend
+│   ├── 📁 ai-service
+│   │   ├── ⚙️ .dockerignore
+│   │   ├── ⚙️ .env.example
+│   │   ├── 🐳 Dockerfile
+│   │   ├── 🐍 ai_engine.py
+│   │   ├── ⚙️ bot_config.yml
+│   │   ├── 🐍 main.py
+│   │   ├── 📄 requirements.txt
+│   │   ├── 🐍 student_api.py
+│   ├── 📁 data-service
+│   │   ├── 📁 src
+│   │   │   ├── 📁 config
+│   │   │   │   ├── 📁 database
+│   │   │   │   └── 📄 database.js
+│   │   │   ├── 📁 middleware
+│   │   │   │   └── 📄 authMiddleware.js
+│   │   │   ├── 📁 routes
+│   │   │   │   ├── 📄 auth.js
+│   │   │   │   └── 📄 chatbot.js
+│   │   │   ├── 📁 services
+│   │   │   │   ├── 📄 authService.js
+│   │   │   │   ├── 📄 chatService.js
+│   │   │   │   └── 📄 studentService.js
+│   │   ├── ⚙️ .dockerignore
+│   │   ├── ⚙️ .env.example
+│   │   ├── 🐳 Dockerfile
+│   │   ├── 📝 README.md
+│   │   ├── ⚙️ package-lock.json
+│   │   ├── ⚙️ package.json
+│   │   └── 📄 server.js
+│   ├── 📁 intent-service
+│   │   ├── 📁 config
+│   │   │   ├── ⚙️ abbreviations.json
+│   │   │   ├── ⚙️ intents.json
+│   │   │   ├── ⚙️ responses.json
+│   │   │   └── ⚙️ settings.json
+│   │   ├── 📁 dataset
+│   │   │   ├── 📁 test
+│   │   │   ├── 📁 train
+│   │   │   ├── 📁 valid
+│   │   ├── 📁 models
+│   │   │   ├── 📄 intent_classifier.pkl
+│   │   │   └── ⚙️ model_info.json
+│   │   ├── ⚙️ .dockerignore
+│   │   ├── 🐳 Dockerfile
+│   │   ├── 📝 README.md
+│   │   ├── 🐍 app.py
+│   │   ├── 🐍 evaluate.py
+│   │   ├── 🐍 intent_classifier.py
+│   │   ├── 🐍 preprocess.py
+│   │   ├── 📄 requirements.txt
+│   │   └── 🐍 train.py
+│   ├── 📁 rag-service
+│   │   ├── 📁 chroma-db
+│   │   │   └── 📄 chroma.sqlite3
+│   │   ├── 📁 input
+│   │   │   ├── 📝 Phuc_luc_IV_V_VI_VII_VIII_kem_QC ĐTTX 2025_18_2_(222).md
+│   │   │   ├── 📝 phu_luc_I_II.md
+│   │   │   ├── 📝 quy_che_2025.md
+│   │   │   └── 📝 so_tay_GVCN_2025.md
+│   │   ├── ⚙️ .dockerignore
+│   │   ├── ⚙️ .env.example
+│   │   ├── 🐳 Dockerfile
+│   │   ├── 🐍 build_db.py
+│   │   └── 📄 requirements.txt
+│   └── 📝 tree.md
+├── 📁 frontend
+│   ├── 📁 public
+│   │   └── 🖼️ favicon.svg
+│   ├── 📁 src
+│   │   ├── 📁 assets
+│   │   │   ├── 📁 icons
+│   │   │   │   └── 🖼️ logo.svg
+│   │   │   └── 📁 sounds
+│   │   │       └── ⚙️ .gitkeep
+│   │   ├── 📁 components
+│   │   │   ├── 📁 Charts
+│   │   │   │   ├── 📄 ChartCard.tsx
+│   │   │   │   ├── 📄 StatCard.tsx
+│   │   │   │   └── 📄 chartTheme.ts
+│   │   │   ├── 📁 Chat
+│   │   │   │   ├── 🎨 Chat.css
+│   │   │   │   ├── 📄 ChatInput.tsx
+│   │   │   │   ├── 📄 ChatWidget.tsx
+│   │   │   │   ├── 📄 DataCards.tsx
+│   │   │   │   ├── 📄 MessageBubble.tsx
+│   │   │   │   └── 📄 TypingIndicator.tsx
+│   │   │   ├── 📁 Layout
+│   │   │   │   ├── 📄 AppLayout.tsx
+│   │   │   │   ├── 📄 Footer.tsx
+│   │   │   │   ├── 📄 Header.tsx
+│   │   │   │   ├── 📄 PublicLayout.tsx
+│   │   │   │   ├── 📄 Sidebar.tsx
+│   │   │   │   └── 📄 menus.ts
+│   │   │   └── 📄 ProtectedRoute.tsx
+│   │   ├── 📁 context
+│   │   │   ├── 📄 AuthContext.tsx
+│   │   │   └── 📄 demoAccounts.ts
+│   │   ├── 📁 hooks
+│   │   │   ├── 📄 useAdmin.ts
+│   │   │   └── 📄 useChat.ts
+│   │   ├── 📁 pages
+│   │   │   ├── 📁 admin
+│   │   │   │   ├── 📄 AdminDashboard.tsx
+│   │   │   │   ├── 🎨 AdminPage.css
+│   │   │   │   ├── 📄 AdminPage.tsx
+│   │   │   │   ├── 🎨 QuanLyDiem.css
+│   │   │   │   └── 📄 QuanLyDiem.tsx
+│   │   │   ├── 📁 advisor
+│   │   │   │   ├── 🎨 AdvisorInbox.css
+│   │   │   │   └── 📄 AdvisorInbox.tsx
+│   │   │   ├── 📁 auth
+│   │   │   │   ├── 🎨 Auth.css
+│   │   │   │   ├── 📄 Login.tsx
+│   │   │   │   └── 📄 Register.tsx
+│   │   │   ├── 📁 bot
+│   │   │   │   ├── 🎨 ChatPage.css
+│   │   │   │   ├── 📄 ChatPage.tsx
+│   │   │   │   └── 📄 FileUploader.tsx
+│   │   │   ├── 📁 home
+│   │   │   │   ├── 🎨 HomePage.css
+│   │   │   │   └── 📄 HomePage.tsx
+│   │   │   ├── 📁 student
+│   │   │   │   ├── 🎨 StudentPortal.css
+│   │   │   │   └── 📄 StudentPortal.tsx
+│   │   │   ├── 📄 AboutPage.tsx
+│   │   │   ├── 📄 ContactPage.tsx
+│   │   │   └── 📄 PlaceholderPage.tsx
+│   │   ├── 📁 services
+│   │   │   ├── 📄 adminService.ts
+│   │   │   ├── 📄 apiClient.ts
+│   │   │   ├── 📄 chatService.ts
+│   │   │   └── 📄 mockData.ts
+│   │   ├── 📁 types
+│   │   │   └── 📄 index.ts
+│   │   ├── 📁 utils
+│   │   │   └── 📄 grade.ts
+│   │   ├── 🎨 App.css
+│   │   ├── 📄 App.tsx
+│   │   ├── 📄 config.ts
+│   │   ├── 🎨 index.css
+│   │   ├── 📄 main.tsx
+│   │   └── 📄 vite-env.d.ts
+│   ├── ⚙️ .dockerignore
+│   ├── ⚙️ .env.example
+│   ├── ⚙️ .gitignore
+│   ├── 🐳 Dockerfile
+│   ├── 📝 README.md
+│   ├── 📄 eslint.config.js
+│   ├── 🌐 index.html
+│   ├── ⚙️ nginx.conf
+│   ├── ⚙️ package-lock.json
+│   ├── ⚙️ package.json
+│   ├── ⚙️ tsconfig.app.json
+│   ├── ⚙️ tsconfig.json
+│   ├── ⚙️ tsconfig.node.json
+│   └── 📄 vite.config.ts
+├── ⚙️ .dockerignore
+├── ⚙️ .env.example
+├── ⚙️ .gitignore
+├── 📝 README.md
+├── 📝 cách chạy.md
+├── ⚙️ docker-compose.yml
+└── ⚙️ package-lock.json
+```
+
+---
+*Generated by FileTree Pro Extension*

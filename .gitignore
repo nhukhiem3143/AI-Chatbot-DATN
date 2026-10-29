@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+node_modules/
+dist/
+coverage/
+*.log
+.idea/
+.vscode/
+chroma_db/
+chroma_db_store/
+EOF
+frontend-old/

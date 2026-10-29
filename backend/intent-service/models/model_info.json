@@ -1,0 +1,35 @@
+{
+  "best": {
+    "features": "tfidf-word+char",
+    "classifier": "LR",
+    "valid_accuracy": 0.916,
+    "valid_macro_f1": 0.9025,
+    "seconds": 2.8
+  },
+  "refit_all": false,
+  "n_train": 3910,
+  "n_valid": 619,
+  "classes": [
+    "cam_on",
+    "chao_hoi",
+    "hoi_ve_bot",
+    "mo_ho",
+    "ngoai_pham_vi",
+    "rag_hoc_bong_ky_luat",
+    "rag_quy_che_dao_tao",
+    "rag_tot_nghiep",
+    "rag_tuyen_sinh",
+    "tam_biet",
+    "tam_su_buon",
+    "tra_canh_bao_hoc_vu",
+    "tra_diem",
+    "tra_gpa",
+    "tra_hoc_phi",
+    "tra_lich_hoc",
+    "tra_lich_thi",
+    "tra_thong_tin_nguoi_khac",
+    "tra_thong_tin_sv",
+    "tra_tin_chi",
+    "tu_van_hoc_tap"
+  ]
+}

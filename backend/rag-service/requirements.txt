@@ -1,0 +1,8 @@
+langchain-core>=0.3,<0.4
+langchain-community>=0.3,<0.4
+langchain-text-splitters>=0.3,<0.4
+chromadb>=0.5,<1.0
+sentence-transformers>=3.0
+python-dotenv>=1.0
+# torch được cài riêng trong Dockerfile (bản CPU cho nhẹ).
+# Chạy local không dùng Docker thì tự cài: pip install torch

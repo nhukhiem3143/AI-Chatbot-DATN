@@ -1,0 +1,7 @@
+﻿features,classifier,valid_accuracy,valid_macro_f1,seconds
+tfidf-word,NB,0.8643,0.8486,0.1
+tfidf-word,LR,0.9047,0.8878,0.6
+tfidf-word,SVM,0.9047,0.8827,0.3
+tfidf-word+char,NB,0.8481,0.8279,0.3
+tfidf-word+char,LR,0.9144,0.9003,1.0
+tfidf-word+char,SVM,0.9031,0.8881,0.8

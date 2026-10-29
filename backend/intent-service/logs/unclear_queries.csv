@@ -1,0 +1,9 @@
+﻿time,text,top1,p1,top2,p2,reason,label_to_fill
+2026-10-27T19:39:21,tôi đẹp ko,mo_ho,0.5424,ngoai_pham_vi,0.2595,câu mơ hồ (cần ngữ cảnh),
+2026-10-27T19:39:36,xin đẹp,ngoai_pham_vi,0.5456,chao_hoi,0.0824,superclass refuse conf 0.57 < 0.6,
+2026-10-27T19:39:53,tôi cần tra điểm học tập,tra_diem,0.3878,tu_van_hoc_tap,0.2994,superclass personal conf 0.51 < 0.55,
+2026-10-27T19:40:03,tất cả luôn,ngoai_pham_vi,0.3312,mo_ho,0.1116,superclass refuse conf 0.35 < 0.6,
+2026-10-27T19:44:33,tôi xinh gái k,mo_ho,0.6773,chao_hoi,0.1064,câu mơ hồ (cần ngữ cảnh),
+2026-10-27T19:50:25,tôi xấu,mo_ho,0.6719,ngoai_pham_vi,0.0706,câu mơ hồ (cần ngữ cảnh),
+2026-10-28T08:11:19,vui lắm,ngoai_pham_vi,0.5171,tam_su_buon,0.1314,superclass refuse conf 0.52 < 0.6,
+2026-10-28T08:29:31,tôi đẹp k,mo_ho,0.5424,ngoai_pham_vi,0.2595,câu mơ hồ (cần ngữ cảnh),
