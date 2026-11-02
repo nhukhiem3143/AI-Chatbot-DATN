@@ -82,6 +82,7 @@ export default function ChatWidget({ role, defaultOpen = false }: Props) {
                 canEscalate={role !== 'guest'}
                 onRate={chat.rate}
                 onEscalate={chat.escalate}
+                onSuggest={chat.send} // <-- ĐÃ THÊM DÒNG NÀY
               />
             ))}
             {chat.typing && <TypingIndicator compact />}

@@ -6,7 +6,12 @@
 **Stack:** React + TypeScript + Vite · Node.js + Express · Python + FastAPI · MySQL · Redis · ChromaDB · DeepSeek
 
 ---
+```bash
+docker compose build ai-service
+docker compose up -d --build ai-service frontend
 
+ docker compose logs --tail=200 ai-service
+```
 ## 🌳 Cấu trúc thư mục
 
 ```

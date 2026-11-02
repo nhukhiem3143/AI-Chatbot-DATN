@@ -4,9 +4,12 @@ const FORCE_MOCK: boolean = import.meta.env.VITE_USE_MOCK !== 'false'
 
 export class ApiError extends Error {
   status: number
-  constructor(message: string, status: number) {
+  /** Body JSON backend trả về khi lỗi (nếu có), vd {success:false,status:'failed',message:'...'} */
+  body?: unknown
+  constructor(message: string, status: number, body?: unknown) {
     super(message)
     this.status = status
+    this.body = body
   }
 }
 
@@ -18,6 +21,16 @@ export function getToken(): string | null {
   }
 }
 
+/** Đọc body JSON một cách an toàn (body rỗng hoặc không phải JSON -> undefined). */
+async function readJson(res: Response): Promise<unknown> {
+  try {
+    const text = await res.text()
+    return text ? JSON.parse(text) : undefined
+  } catch {
+    return undefined
+  }
+}
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers)
   const token = getToken()
@@ -26,8 +39,18 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     headers.set('Content-Type', 'application/json')
   }
   const res = await fetch(`${BASE}${path}`, { ...init, headers })
-  if (!res.ok) throw new ApiError(res.statusText || 'Request failed', res.status)
-  return (await res.json()) as T
+  const body = await readJson(res)
+
+  if (!res.ok) {
+    const b = body as { message?: unknown; detail?: unknown } | undefined
+    const msg =
+      (typeof b?.message === 'string' && b.message) ||
+      (typeof b?.detail === 'string' && b.detail) ||
+      res.statusText ||
+      'Request failed'
+    throw new ApiError(msg, res.status, body)
+  }
+  return body as T
 }
 
 export const apiClient = {

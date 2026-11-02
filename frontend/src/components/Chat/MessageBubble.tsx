@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Bot, Check, Copy, FileText, Headset, ThumbsDown, ThumbsUp, UserRound } from 'lucide-react'
+import { Bot, Check, Copy, FileText, Headset, Lightbulb, ThumbsDown, ThumbsUp, UserRound } from 'lucide-react'
 import type { ChatMessage } from '../../types'
 import DataCard from './DataCards'
 import Markdown from './Markdown'
@@ -12,10 +12,70 @@ interface Props {
   userInitial?: string
   onRate: (id: string, v: 'up' | 'down') => void
   onEscalate: (id: string) => void
+  onSuggest: (text: string) => void
 }
 
-export default function MessageBubble({ msg, compact, canEscalate = true, userInitial = 'B', onRate, onEscalate }: Props) {
+/* ---------------------------------------------------------
+ * Tách câu trả lời thành: đoạn markdown thường + hộp "Lưu ý" / "Mẹo".
+ * Chỉ thay đổi cách HIỂN THỊ, không đổi nội dung msg.text.
+ *  - Đoạn bắt đầu bằng ⚠️  -> hộp vàng "Lưu ý quan trọng"
+ *  - Đoạn bắt đầu bằng 💡  -> hộp xanh "Mẹo nhỏ"
+ *  - Dòng danh sách bắt đầu bằng ✅ -> bỏ emoji (CSS tự vẽ dấu tick)
+ * --------------------------------------------------------- */
+type Kind = 'md' | 'warn' | 'tip'
+interface Part { kind: Kind; text: string }
+
+const CALLOUT_RE = /^\s*(?:⚠️?|💡)\s*/u
+const LABEL_RE = /^(?:\*\*)?(?:lưu ý quan trọng|lưu ý|chú ý|tip thực tế|tip|mẹo nhỏ|mẹo)(?:\*\*)?\s*[:：]\s*(?:\*\*)?\s*/iu
+const CHECK_RE = /^(\s*(?:[-*+]|\d+\.)\s+)(?:✅|✔️?|☑️)\s*/gmu
+
+function splitParts(raw: string): Part[] {
+  const tagged: { kind: Kind; group: number; text: string }[] = []
+  let mode: Kind = 'md'
+  let group = 0
+  let fence = false
+
+  for (const line of raw.split('\n')) {
+    if (/^\s*```/.test(line)) fence = !fence
+
+    if (!fence && CALLOUT_RE.test(line)) {
+      mode = line.trim().startsWith('💡') ? 'tip' : 'warn'
+      group += 1
+      tagged.push({ kind: mode, group, text: line.replace(CALLOUT_RE, '') })
+      continue
+    }
+    if (mode !== 'md') {
+      if (line.trim() === '') {
+        mode = 'md'
+        tagged.push({ kind: 'md', group: 0, text: line })
+      } else {
+        tagged.push({ kind: mode, group, text: line })
+      }
+      continue
+    }
+    tagged.push({ kind: 'md', group: 0, text: line })
+  }
+
+  const parts: Part[] = []
+  let i = 0
+  while (i < tagged.length) {
+    const { kind, group: g } = tagged[i]
+    const lines: string[] = []
+    while (i < tagged.length && tagged[i].kind === kind && tagged[i].group === g) {
+      lines.push(tagged[i].text)
+      i += 1
+    }
+    let text = lines.join('\n').trim()
+    if (kind === 'md') text = text.replace(CHECK_RE, '$1')
+    else text = text.replace(LABEL_RE, '')
+    if (text) parts.push({ kind, text })
+  }
+  return parts
+}
+
+export default function MessageBubble({ msg, compact, canEscalate = true, userInitial = 'B', onRate, onEscalate, onSuggest }: Props) {
   const [copied, setCopied] = useState(false)
+  const parts = useMemo(() => splitParts(msg.text ?? ''), [msg.text])
 
   const copy = async () => {
     try {
@@ -43,19 +103,44 @@ export default function MessageBubble({ msg, compact, canEscalate = true, userIn
   }
 
   const isAdvisor = msg.role === 'advisor'
+
   return (
     <div className={`msg msg-bot ${isAdvisor ? 'msg-advisor' : ''}`}>
       <span className={`msg-avatar ${isAdvisor ? 'msg-avatar-advisor' : 'msg-avatar-bot'}`}>
-        {isAdvisor ? <UserRound size={compact ? 14 : 17} /> : <Bot size={compact ? 14 : 17} />}
+        {isAdvisor ? <UserRound size={compact ? 14 : 18} /> : <Bot size={compact ? 14 : 18} />}
       </span>
+
       <div className="msg-body">
         <div className="msg-name">{isAdvisor ? 'Cố vấn học tập' : 'Trợ lý TNUT'}</div>
+
+        {/* Khung bong bóng chat */}
         <div className={`bubble ${msg.error ? 'bubble-error' : ''}`}>
-          <Markdown text={msg.text} />
+          {parts.length === 0 ? (
+            <Markdown text={msg.text} />
+          ) : (
+            parts.map((p, i) =>
+              p.kind === 'md' ? (
+                <Markdown key={i} text={p.text} />
+              ) : (
+                <div key={i} className={`callout callout-${p.kind}`}>
+                  <div className="callout-ico" aria-hidden="true">
+                    {p.kind === 'warn' ? '!' : <Lightbulb size={compact ? 15 : 18} />}
+                  </div>
+                  <div className="callout-main">
+                    <div className="callout-title">{p.kind === 'warn' ? 'Lưu ý quan trọng' : 'Mẹo nhỏ'}</div>
+                    <Markdown text={p.text} />
+                  </div>
+                </div>
+              ),
+            )
+          )}
+
           {msg.cta === 'login' && (
             <Link to="/login" className="btn btn-primary btn-sm msg-cta">Đăng nhập để tiếp tục</Link>
           )}
+
           {msg.card && <DataCard card={msg.card} />}
+
           {msg.sources && msg.sources.length > 0 && (
             <div className="msg-sources">
               <span>Nguồn:</span>
@@ -64,6 +149,18 @@ export default function MessageBubble({ msg, compact, canEscalate = true, userIn
               ))}
             </div>
           )}
+
+          {/* --- HIỂN THỊ CÁC NÚT GỢI Ý --- */}
+          {msg.suggestions && msg.suggestions.length > 0 && (
+            <div className="suggest-chips">
+              {msg.suggestions.map((s) => (
+                <button key={s} className="suggest-chip" onClick={() => onSuggest(s)}>
+                  {s}
+                </button>
+              ))}
+            </div>
+          )}
+          {/* ----------------------------------------------- */}
         </div>
 
         {!isAdvisor && (

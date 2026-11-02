@@ -5,6 +5,9 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm install
 
+# Thêm dòng này để cài đặt các thư viện còn thiếu
+RUN npm install uuid mysql2
+
 COPY . .
 
 EXPOSE 3000

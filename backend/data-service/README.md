@@ -28,6 +28,8 @@ DB_PASSWORD=
 ```bash
 # Development (với nodemon)
 npm run dev
+
+docker exec -it data-service node src/config/check_db.js
 ```
 
 Server sẽ chạy tại: `http://localhost:3000`

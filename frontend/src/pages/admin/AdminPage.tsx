@@ -6,9 +6,11 @@ import FileUploader from '../bot/FileUploader'
 import ChartCard from '../../components/Charts/ChartCard'
 import { COLORS, tooltipStyle } from '../../components/Charts/chartTheme'
 import type { DocCategory, DocStatus } from '../../types'
+import DocResultModal, { buildNotice, type Notice } from './DocResultModal'
 import './AdminPage.css'
 
 const CATEGORIES: DocCategory[] = ['Học vụ', 'Tuyển sinh', 'Tài chính', 'Khác']
+const ACCEPT = '.md'
 const STATUS: Record<DocStatus, { label: string; tone: string }> = {
   indexed: { label: 'Đã học', tone: 'green' },
   processing: { label: 'Đang xử lý', tone: 'amber' },
@@ -20,11 +22,13 @@ const STATUS_COLOR: Record<DocStatus, string> = {
 
 /** Quản lý tài liệu cho bot (RAG). */
 export default function AdminPage() {
-  const { docs, loading, upload, reindex, remove } = useDocs()
+  const { docs, loading, error, upload, reindex, remove } = useDocs()
   const [q, setQ] = useState('')
   const [cat, setCat] = useState<'all' | DocCategory>('all')
   const [st, setSt] = useState<'all' | DocStatus>('all')
   const [uploadCat, setUploadCat] = useState<DocCategory>('Học vụ')
+  const [notice, setNotice] = useState<Notice | null>(null)
+  const [busy, setBusy] = useState<string | null>(null) // nội dung đang xử lý, null = rảnh
 
   const filtered = useMemo(
     () =>
@@ -42,6 +46,39 @@ export default function AdminPage() {
   }))
   const totalChunks = docs.reduce((s, d) => s + d.chunks, 0)
 
+  /* ---------- Thao tác: luôn đọc kết quả thật từ backend rồi mới thông báo ---------- */
+  const handleUpload = async (files: File[]) => {
+    if (busy || files.length === 0) return
+    setBusy(files.length > 1 ? `Đang xử lý ${files.length} tài liệu...` : 'Đang xử lý tài liệu...')
+    try {
+      setNotice(buildNotice(await upload(files, uploadCat), 'upload'))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const handleReindex = async (id: string) => {
+    if (busy) return
+    setBusy('Đang index lại tài liệu...')
+    try {
+      setNotice(buildNotice([await reindex(id)], 'reindex'))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const handleDelete = async (d: { id: string; name: string }) => {
+    if (busy || !window.confirm(`Xóa "${d.name}"?`)) return
+    setBusy('Đang xóa tài liệu...')
+    try {
+      const r = await remove(d.id)
+      // Xóa thành công: danh sách tự cập nhật nên không cần modal; thất bại mới báo
+      if (!r.success) setNotice(buildNotice([r], 'delete'))
+    } finally {
+      setBusy(null)
+    }
+  }
+
   return (
     <div className="page">
       <div className="page-head">
@@ -49,7 +86,7 @@ export default function AdminPage() {
           <h1>Quản lý tài liệu cho bot</h1>
           <p>Tải quy chế, thông báo, hướng dẫn để bot học và trích dẫn nguồn</p>
         </div>
-        <FileUploader onFiles={(f) => upload(f, uploadCat)} accept=".pdf,.docx">
+        <FileUploader onFiles={(f) => void handleUpload(f)} accept={ACCEPT}>
           <span className="btn btn-primary"><UploadCloud size={16} /> Tải tài liệu lên</span>
         </FileUploader>
       </div>
@@ -58,11 +95,11 @@ export default function AdminPage() {
         <div className="docs-left">
           <FileUploader
             variant="dropzone"
-            accept=".pdf,.docx"
+            accept={ACCEPT}
             maxSizeMB={25}
-            title="Kéo thả PDF/DOCX vào đây"
+            title="Kéo thả file Markdown (.md) vào đây"
             hint="Quy chế, thông báo, hướng dẫn · tối đa 25 MB mỗi tệp"
-            onFiles={(f) => upload(f, uploadCat)}
+            onFiles={(f) => void handleUpload(f)}
           />
           <div className="upload-cat">
             <span>Phân loại khi tải lên:</span>
@@ -123,7 +160,12 @@ export default function AdminPage() {
             </thead>
             <tbody>
               {loading && <tr><td colSpan={5} className="empty">Đang tải...</td></tr>}
-              {!loading && filtered.length === 0 && <tr><td colSpan={5} className="empty">Không có tài liệu phù hợp</td></tr>}
+              {!loading && error && (
+                <tr><td colSpan={5} className="empty">Không tải được danh sách tài liệu: {error}</td></tr>
+              )}
+              {!loading && !error && filtered.length === 0 && (
+                <tr><td colSpan={5} className="empty">Không có tài liệu phù hợp</td></tr>
+              )}
               {filtered.map((d) => (
                 <tr key={d.id}>
                   <td>
@@ -138,7 +180,7 @@ export default function AdminPage() {
                   <td><span className="badge badge-blue">{d.category}</span></td>
                   <td>{d.uploadedAt}</td>
                   <td>
-                    <span className={`badge badge-${STATUS[d.status].tone}`}>
+                    <span className={`badge badge-${STATUS[d.status].tone}`} title={d.error}>
                       {d.status === 'processing' && <i className="spin" />}
                       {STATUS[d.status].label}
                     </span>
@@ -146,8 +188,16 @@ export default function AdminPage() {
                   <td className="right">
                     <div className="row-actions">
                       <button title="Xem"><Eye size={16} /></button>
-                      <button title="Index lại" onClick={() => reindex(d.id)} disabled={d.status === 'processing'}><RefreshCw size={16} /></button>
-                      <button title="Xóa" className="danger" onClick={() => { if (window.confirm(`Xóa "${d.name}"?`)) void remove(d.id) }}><Trash2 size={16} /></button>
+                      <button
+                        title="Index lại"
+                        onClick={() => void handleReindex(d.id)}
+                        disabled={!!busy || d.status === 'processing'}
+                      >
+                        <RefreshCw size={16} />
+                      </button>
+                      <button title="Xóa" className="danger" onClick={() => void handleDelete(d)} disabled={!!busy}>
+                        <Trash2 size={16} />
+                      </button>
                     </div>
                   </td>
                 </tr>
@@ -156,6 +206,19 @@ export default function AdminPage() {
           </table>
         </div>
       </div>
+
+      {/* Đang xử lý (upload/index có thể mất vài chục giây lần đầu vì phải load model embedding) */}
+      {busy && (
+        <div className="result-overlay" role="status" aria-live="polite">
+          <div className="result-modal info">
+            <span className="result-ico"><i className="result-spinner" /></span>
+            <h2>{busy}</h2>
+            <p>Vui lòng không đóng trang. Lần đầu có thể lâu hơn vì hệ thống cần nạp mô hình embedding.</p>
+          </div>
+        </div>
+      )}
+
+      <DocResultModal notice={notice} onClose={() => setNotice(null)} />
     </div>
   )
 }

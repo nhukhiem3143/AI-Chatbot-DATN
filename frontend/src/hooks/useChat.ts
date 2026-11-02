@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  describeChatError, escalateToAdvisor, generateReply, newId, sendFeedback, streamChat, timeLabel,
+  describeChatError, escalateToAdvisor, generateReply, newId, sendFeedback, streamChat, timeLabel,fetchSuggestions, 
   type HistoryTurn,
 } from '../services/chatService'
 import { CHAT_MOCK } from '../config'
@@ -56,10 +56,15 @@ export function useChat({ role, studentId, welcome }: Options) {
   const convRef = useRef(conversations)
   convRef.current = conversations
   const abortRef = useRef<AbortController | null>(null)
+  const suggestAbortRef = useRef<AbortController | null>(null) 
   const isWidget = Boolean(welcome)
 
   // Huỷ yêu cầu đang stream khi rời trang
-  useEffect(() => () => abortRef.current?.abort(), [])
+  // useEffect(() => () => abortRef.current?.abort(), [])
+  useEffect(() => () => {
+    abortRef.current?.abort()
+    suggestAbortRef.current?.abort() // <-- Thêm dòng này
+  }, [])
 
   const active = useMemo(
     () => conversations.find((c) => c.id === activeId) ?? conversations[0],
@@ -115,26 +120,49 @@ export function useChat({ role, studentId, welcome }: Options) {
         })
 
       try {
-        const { meta, extra } = await streamChat({
-          text: clean,
-          role,
-          studentId,
-          history,
-          signal: ctrl.signal,
-          onChunk: (chunk) => {
-            acc += chunk
-            if (!started) {
-              started = true
-              setTyping(false)
+            const { meta, extra } = await streamChat({
+              text: clean,
+              role,
+              studentId,
+              history,
+              signal: ctrl.signal,
+              onChunk: (chunk) => {
+                acc += chunk
+                if (!started) {
+                  started = true
+                  setTyping(false)
+                }
+                upsert(acc)
+              },
+            })
+            const finish: Partial<ChatMessage> = { ...extra }
+            if (meta.action === 'ask_login') finish.cta = 'login'
+            if (!started) upsert(acc || 'Mình chưa có câu trả lời cho câu hỏi này.', finish)
+            else if (Object.keys(finish).length) upsert(acc, finish)
+
+            // --- THÊM ĐOẠN CODE NÀY ĐỂ GỌI SUGGESTIONS ---
+            if (meta.action !== 'ask_login' && meta.action !== 'refuse') {
+              if (suggestAbortRef.current) suggestAbortRef.current.abort()
+              suggestAbortRef.current = new AbortController()
+              
+              fetchSuggestions({
+                message: clean,
+                answer: acc,
+                history,
+                loggedIn: role !== 'guest',
+                signal: suggestAbortRef.current.signal
+              }).then((suggs) => {
+                if (suggs.length > 0) {
+                  patch(convId, (c) => ({
+                    ...c,
+                    messages: c.messages.map(m => m.id === botId ? { ...m, suggestions: suggs } : m)
+                  }))
+                }
+              })
             }
-            upsert(acc)
-          },
-        })
-        const finish: Partial<ChatMessage> = { ...extra }
-        if (meta.action === 'ask_login') finish.cta = 'login'
-        if (!started) upsert(acc || 'Mình chưa có câu trả lời cho câu hỏi này.', finish)
-        else if (Object.keys(finish).length) upsert(acc, finish)
-      } catch (e) {
+            // ---------------------------------------------
+
+          } catch (e) {
         if (ctrl.signal.aborted) return
         const note = describeChatError(e)
         upsert(acc ? `${acc}\n\n${note}` : note, { error: true })

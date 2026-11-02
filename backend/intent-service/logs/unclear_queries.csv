@@ -7,3 +7,7 @@
 2026-10-27T19:50:25,tôi xấu,mo_ho,0.6719,ngoai_pham_vi,0.0706,câu mơ hồ (cần ngữ cảnh),
 2026-10-28T08:11:19,vui lắm,ngoai_pham_vi,0.5171,tam_su_buon,0.1314,superclass refuse conf 0.52 < 0.6,
 2026-10-28T08:29:31,tôi đẹp k,mo_ho,0.5424,ngoai_pham_vi,0.2595,câu mơ hồ (cần ngữ cảnh),
+2026-10-31T20:03:49,tra điểm kỳ này của tôi và xem tôi có đạt xếp loại giỏi nếu cứ duy trì như vậy đến khi tốt nghiệp ko,rag_tot_nghiep,0.2608,tra_diem,0.1653,superclass personal conf 0.42 < 0.55,
+2026-10-31T20:04:06,cả 2,ngoai_pham_vi,0.4677,mo_ho,0.1178,superclass refuse conf 0.49 < 0.6,
+2026-10-31T20:04:16,kỳ trên,ngoai_pham_vi,0.2359,rag_hoc_bong_ky_luat,0.145,superclass rag conf 0.31 < 0.42,
+2026-11-01T19:04:47,tôi xinh ko,mo_ho,0.6151,chao_hoi,0.1334,câu mơ hồ (cần ngữ cảnh),

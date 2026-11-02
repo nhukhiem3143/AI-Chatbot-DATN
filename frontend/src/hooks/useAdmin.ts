@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { adminService } from '../services/adminService'
-import type { DashboardData, DocCategory, DocItem, StudentGrade, Ticket } from '../types'
+import type { DashboardData, DocActionResult, DocCategory, DocItem, StudentGrade, Ticket } from '../types'
 
 export function useDashboard() {
   const [data, setData] = useState<DashboardData | null>(null)
@@ -12,50 +12,61 @@ export function useDashboard() {
   return { data, loading: data === null }
 }
 
+/**
+ * Tài liệu RAG: dữ liệu luôn lấy từ backend.
+ * upload / reindex / remove trả về DocActionResult để trang hiển thị thông báo;
+ * danh sách chỉ đổi khi tải lại từ backend (không tự giả lập trạng thái "đã index").
+ */
 export function useDocs() {
   const [docs, setDocs] = useState<DocItem[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    let alive = true
-    adminService.listDocs().then((d) => {
-      if (!alive) return
-      setDocs(d)
+  const refresh = useCallback(async () => {
+    try {
+      setDocs(await adminService.listDocs())
+      setError(null)
+    } catch (e) {
+      // Giữ nguyên danh sách hiện tại, chỉ báo lỗi tải
+      setError(e instanceof Error ? e.message : 'Không tải được danh sách tài liệu')
+    } finally {
       setLoading(false)
-    })
-    return () => { alive = false }
+    }
   }, [])
 
-  const setStatus = useCallback((id: string, status: DocItem['status'], chunks?: number) => {
-    setDocs((ds) => ds.map((d) => (d.id === id ? { ...d, status, chunks: chunks ?? d.chunks } : d)))
-  }, [])
+  useEffect(() => { void refresh() }, [refresh])
 
-  // Demo: giả lập quá trình index xong sau ~2.5s. Khi nối backend thật, thay bằng polling trạng thái.
-  const finishLater = useCallback(
-    (id: string) => setTimeout(() => setStatus(id, 'indexed', 20 + Math.floor(Math.random() * 120)), 2500),
-    [setStatus],
+  const upload = useCallback(
+    async (files: File[], category: DocCategory): Promise<DocActionResult[]> => {
+      const results: DocActionResult[] = []
+      // Tuần tự vì backend xử lý từng file một (có lock)
+      for (const f of files) results.push(await adminService.uploadDoc(f, category))
+      await refresh() // luôn đồng bộ với backend (file lỗi cũng hiện ở trạng thái "Lỗi")
+      return results
+    },
+    [refresh],
   )
 
-  const upload = useCallback(async (files: File[], category: DocCategory) => {
-    for (const f of files) {
-      const doc = await adminService.uploadDoc(f, category)
-      setDocs((ds) => [doc, ...ds])
-      finishLater(doc.id)
-    }
-  }, [finishLater])
+  const reindex = useCallback(
+    async (id: string): Promise<DocActionResult> => {
+      setDocs((ds) => ds.map((d) => (d.id === id ? { ...d, status: 'processing' } : d)))
+      const r = await adminService.reindexDoc(id)
+      await refresh() // backend đã xóa đoạn cũ trước khi index lại nên luôn tải lại
+      return r
+    },
+    [refresh],
+  )
 
-  const reindex = useCallback(async (id: string) => {
-    setStatus(id, 'processing')
-    await adminService.reindexDoc(id)
-    finishLater(id)
-  }, [finishLater, setStatus])
+  const remove = useCallback(
+    async (id: string): Promise<DocActionResult> => {
+      const r = await adminService.deleteDoc(id)
+      if (r.success) await refresh()
+      return r
+    },
+    [refresh],
+  )
 
-  const remove = useCallback(async (id: string) => {
-    await adminService.deleteDoc(id)
-    setDocs((ds) => ds.filter((d) => d.id !== id))
-  }, [])
-
-  return { docs, loading, upload, reindex, remove }
+  return { docs, loading, error, upload, reindex, remove, refresh }
 }
 
 export function useGrades() {

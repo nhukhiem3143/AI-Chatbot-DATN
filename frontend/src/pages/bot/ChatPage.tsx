@@ -86,7 +86,14 @@ export default function ChatPage({ testMode = false }: { testMode?: boolean }) {
           ) : (
             <div className="chat-thread">
               {chat.messages.map((m) => (
-                <MessageBubble key={m.id} msg={m} userInitial={initial} onRate={chat.rate} onEscalate={chat.escalate} />
+                <MessageBubble 
+                  key={m.id} 
+                  msg={m} 
+                  userInitial={initial} 
+                  onRate={chat.rate} 
+                  onEscalate={chat.escalate} 
+                  onSuggest={chat.send} // <--- THÊM DÒNG NÀY VÀO ĐÂY
+                />
               ))}
               {chat.typing && <TypingIndicator />}
               <div ref={endRef} />

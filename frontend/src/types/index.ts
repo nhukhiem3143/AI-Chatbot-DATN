@@ -37,11 +37,10 @@ export interface ChatMessage {
   card?: CardData
   sources?: string[]
   attachments?: string[]
+  suggestions?: string[]
   feedback?: 'up' | 'down'
   escalated?: boolean
-  /** Nút hành động kèm tin nhắn (vd: yêu cầu đăng nhập) */
   cta?: 'login'
-  /** Tin nhắn báo lỗi kết nối */
   error?: boolean
 }
 
@@ -66,6 +65,18 @@ export interface DocItem {
   status: DocStatus
   size: string
   chunks: number
+  error?: string
+}
+
+export type DocActionStatus = 'created' | 'reindexed' | 'unchanged' | 'deleted' | 'failed'
+
+export interface DocActionResult {
+  success: boolean
+  status: DocActionStatus
+  message: string
+  filename?: string
+  chunks?: number
+  error?: string
 }
 
 export interface StudentGrade {
@@ -126,4 +137,42 @@ export interface Ticket {
     gpaHistory: number[]
   }
   note: string
+}
+
+/* ---------- Cấu hình Bot ---------- */
+export interface BotSettings {
+  confidence_threshold: number
+  margin_threshold: number
+  min_words: number
+  history_turns: number
+  superclass_thresholds: {
+    rag: number
+    personal: number
+    llm_rag: number
+    smalltalk: number
+    refuse: number
+    clarify: number
+  }
+  [key: string]: any
+}
+
+export interface BotSuggestions {
+  enabled: boolean
+  count: number
+  max_tokens: number
+  temperature: number
+  timeout_seconds: number
+  prompt: string
+}
+
+export interface BotResponses {
+  [key: string]: string[] | Record<string, string>
+}
+
+export interface BotConfigData {
+  system_prompt: string
+  semantic_map: Record<string, string>
+  suggestions: BotSuggestions
+  settings: BotSettings
+  responses: BotResponses
 }

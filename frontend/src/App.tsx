@@ -13,6 +13,7 @@ import AdvisorInbox from './pages/advisor/AdvisorInbox'
 import AdminDashboard from './pages/admin/AdminDashboard'
 import AdminPage from './pages/admin/AdminPage'
 import QuanLyDiem from './pages/admin/QuanLyDiem'
+import BotConfigPage from './pages/admin/BotConfigPage' // <-- 1. THÊM DÒNG IMPORT NÀY
 import PlaceholderPage from './pages/PlaceholderPage'
 import './App.css'
 
@@ -51,6 +52,10 @@ export default function App() {
           <Route index element={<AdminDashboard />} />
           <Route path="docs" element={<AdminPage />} />
           <Route path="grades" element={<QuanLyDiem />} />
+          
+          {/* 2. THÊM DÒNG ROUTE NÀY (Phải đặt TRÊN dòng path="*") */}
+          <Route path="settings" element={<BotConfigPage />} /> 
+          
           <Route path="test-bot" element={<ChatPage testMode />} />
           <Route path="*" element={<PlaceholderPage />} />
         </Route>

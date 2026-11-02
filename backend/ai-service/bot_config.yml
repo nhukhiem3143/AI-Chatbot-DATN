@@ -1,443 +1,267 @@
-# --- BẢN ĐỒ NGỮ NGHĨA (Mở rộng từ khóa tìm kiếm) ---
 semantic_map:
-        # ---- GIỚI THIỆU TRƯỜNG / TNUT ----
-        "giới thiệu trường": "lịch sử trường thành lập trường tnut đại học kỹ thuật công nghiệp"
-        "tnut": "đại học kỹ thuật công nghiệp thái nguyên trường kỹ thuật công nghiệp"
-        "trường tnut": "đại học kỹ thuật công nghiệp thái nguyên lịch sử sứ mệnh"
-        "lịch sử": "thành lập trường lịch sử phát triển các giai đoạn tên gọi"
-        "thành lập": "lịch sử trường quyết định thành lập"
-        "sứ mệnh": "tầm nhìn giá trị cốt lõi triết lý giáo dục"
-        "tầm nhìn": "sứ mệnh định hướng phát triển"
-        "giá trị cốt lõi": "giá trị vị thế niềm tin"
-        "triết lý giáo dục": "trách nhiệm tự cường trí tuệ slogan"
-
-        # ---- VIỆN ETALI / ĐÀO TẠO TỪ XA ----
-        "viện etali": "viện công nghệ giáo dục đào tạo mở etali"
-        "viện đào tạo từ xa": "etali viện công nghệ giáo dục đào tạo mở"
-        "đào tạo từ xa": "đttx e-learning học trực tuyến viện etali"
-        "e-learning": "đào tạo trực tuyến học online học qua mạng"
-        "chương trình từ xa": "đại học từ xa đào tạo trực tuyến etali"
-        "học từ xa": "học online đào tạo trực tuyến etali"
-        "học online": "học trực tuyến e-learning đào tạo từ xa"
-        "học qua mạng": "học trực tuyến e-learning đào tạo từ xa"
-        "học trực tuyến": "học online e-learning đào tạo từ xa"
-
-        # ---- WEBSITE / FANPAGE / LIÊN HỆ ----
-        "website": "trang web chính thức cổng thông tin trường"
-        "trang web": "website chính thức etali tnut"
-        "fanpage": "facebook viện etali trang mạng xã hội"
-        "liên hệ": "địa chỉ số điện thoại hotline email"
-        "hotline": "số điện thoại liên hệ tư vấn"
-
-        # ---- ĐỊA CHỈ / ĐỊA ĐIỂM / BẢN ĐỒ ----
-        "địa chỉ": "nơi ở địa điểm liên hệ trụ sở"
-        "địa điểm": "vị trí trường học đặt ở đâu"
-        "địa chỉ của trường": "địa chỉ của viện công nghệ giáo dục đào tạo mở"
-        "địa điểm của trường": "địa điểm của viện công nghệ giáo dục đào tạo mở"
-        "ở đâu": "địa chỉ vị trí trường đặt ở đâu"
-        "bản đồ": "google map vị trí chỉ đường"
-        "địa điểm thi": "nơi thi trạm thi địa điểm kết thúc học phần"
-        "trạm thi": "trạm hà nội trạm hồ chí minh địa điểm thi"
-        "hà nội": "trạm hà nội cơ điện hà nội mai dịch"
-        "hồ chí minh": "trạm hcm an dương vương bình tân"
-        "thái nguyên": "trường chính tích lương 3/2"
-
-        # ---- NGÀNH ĐÀO TẠO / CHUYÊN NGÀNH ----
-        "ngành học": "các ngành đào tạo của trường"
-        "kỹ thuật xây dựng": "ngành xây dựng thực tập đồ án xây dựng của viện"
-        "quản lý công nghiệp": "ngành quản lý công nghiệp của viện"
-        "kinh tế công nghiệp": "ngành ktcn khoá luận thực tập"
-        "ngôn ngữ anh": "ngành tiếng anh chuẩn đầu ra ngoại ngữ"
-        "chuẩn đầu ra tiếng anh": "điều kiện về chuẩn đầu ra ngoại ngữ"
-        "cntt": "ngành kỹ thuật máy tính"
-        "it": "ngành kỹ thuật máy tính"
-        "công nghệ thông tin" : Các ngành đào tạo
-
-        # ---- ƯU ĐIỂM / HÌNH THỨC HỌC ----
-        "ưu điểm": "lợi thế tiện ích tiết kiệm chi phí linh hoạt"
-        "học trực tuyến": "học online e-learning học qua mạng"
-        "linh hoạt": "chủ động thời gian học mọi lúc mọi nơi"
-        "không điểm danh": "không bắt buộc حضور điểm danh khung giờ"
-
-        # ---- BẰNG CẤP / THỜI GIAN HỌC ----
-        "bằng cấp": "bằng tốt nghiệp giá trị bằng cấp tương đương chính quy"
-        "bằng từ xa": "bằng đại học từ xa giá trị sử dụng"
-        "thời gian học": "thời gian đào tạo bao lâu học mấy năm"
-        "học bao lâu": "thời gian đào tạo thời gian học"
-
-        # ---- ĐỐI TƯỢNG TUYỂN SINH ----
-        "đối tượng tuyển sinh": "đối tượng dự tuyển điều kiện ,dự tuyển"
-        "đối tượng dự tuyển": "ai được đăng ký học điều kiện tham gia tuyển sinh"
-        "ai được đăng ký": "đối tượng dự tuyển điều kiện dự tuyển"
-        "điều kiện dự tuyển": "đối tượng tuyển sinh điều kiện đăng ký"
-        "tốt nghiệp thpt": "đối tượng tốt nghiệp trung học phổ thông dự tuyển"
-        "bằng trung cấp": "đối tượng tốt nghiệp trung cấp cùng nhóm ngành"
-        "bằng cao đẳng": "đối tượng tốt nghiệp cao đẳng dự tuyển"
-        "bằng đại học": "đối tượng đã có bằng đại học học thêm ngành khác"
-        "người nước ngoài": "đối tượng công dân nước ngoài điều kiện tiếng việt"
-        "sức khỏe học tập": "điều kiện sức khỏe tham gia học tập"
-        "hồ sơ dự tuyển": "thông tin cá nhân hồ sơ tuyển sinh"
-
-        # ---- PHƯƠNG THỨC TUYỂN SINH ----
-        "phương thức tuyển sinh": "xét tuyển học bạ phương thức xét tuyển"
-        "cách xét tuyển": "phương thức tuyển sinh cách xét tuyển"
-        "xét tuyển": "phương thức xét tuyển học bạ kết quả học tập"
-        "xét học bạ": "xét tuyển dựa vào kết quả học tập thpt"
-        "xét kết quả học tập": "xét tuyển học bạ kết quả trung cấp cao đẳng đại học"
-        "tổ hợp xét tuyển": "tổ hợp môn xét tuyển toán ngữ văn"
-        "môn xét tuyển": "tổ hợp môn xét tuyển ngành"
-        "tổ hợp môn": "môn xét tuyển ngành đào tạo"
-        "kiểm tra sát hạch": "bổ sung kiểm tra sát hạch tuyển sinh"
-        "xét tuyển thẳng": "ưu tiên xét tuyển đối tượng đặc biệt"
-        "ưu tiên xét tuyển": "xét tuyển thẳng đối tượng ưu tiên"
-
-                # ---- YÊU CẦU CHUNG TUYỂN SINH (ĐIỀU 8) ----
-        "yêu cầu chung tuyển sinh": "quy định chung tuyển sinh trách nhiệm trường tự chủ tuyển sinh"
-        "quy định tuyển sinh": "yêu cầu chung tuyển sinh quy định pháp luật"
-        "tự chủ tuyển sinh": "trách nhiệm giải trình tuyển sinh của trường"
-        "cơ hội bình đẳng": "tạo điều kiện bình đẳng cho thí sinh dự tuyển"
-        "nguyện vọng học tập": "thí sinh có nguyện vọng và năng lực phù hợp"
-        "phối hợp tuyển sinh": "phối hợp cơ sở đào tạo bộ giáo dục tuyển sinh"
-
-        # ---- NGUYÊN TẮC TUYỂN SINH (ĐIỀU 9) ----
-        "nguyên tắc tuyển sinh": "nguyên tắc cơ bản công bằng bình đẳng minh bạch"
-        "công bằng tuyển sinh": "công bằng đối với thí sinh cơ hội dự tuyển"
-        "bình đẳng tuyển sinh": "bình đẳng giữa các cơ sở đào tạo"
-        "minh bạch tuyển sinh": "minh bạch thông tin tuyển sinh trách nhiệm giải trình"
-        "cơ hội trúng tuyển": "quyền xác định nguyện vọng ưu tiên"
-        "cung cấp thông tin": "thông tin tuyển sinh rõ ràng kịp thời"
-        "giải quyết khiếu nại": "tư vấn hỗ trợ bảo vệ quyền lợi thí sinh"
-
-        # ---- ĐỐI TƯỢNG DỰ TUYỂN (ĐIỀU 10) ----
-        "đối tượng dự tuyển": "đối tượng điều kiện dự tuyển tuyển sinh đại học từ xa"
-        "đối tượng đăng ký": "ai được dự tuyển chương trình đào tạo từ xa"
-        "ai được dự tuyển": "đối tượng tốt nghiệp thpt trung cấp cao đẳng đại học"
-        "đối tượng thpt": "tốt nghiệp trung học phổ thông được dự tuyển"
-        "đối tượng trung cấp": "tốt nghiệp trung cấp cùng nhóm ngành"
-        "đối tượng cao đẳng": "tốt nghiệp cao đẳng dự tuyển đại học"
-        "đối tượng đại học": "đã có bằng đại học học ngành khác"
-        "điều kiện sức khỏe": "có đủ sức khỏe để học tập"
-        "điều kiện hồ sơ": "hồ sơ cá nhân hồ sơ dự tuyển"
-        "ngưỡng đầu vào": "điều kiện đạt ngưỡng đầu vào tuyển sinh"
-        "thí sinh khuyết tật": "tạo điều kiện cho thí sinh khuyết tật học tập"
-        "bằng nước ngoài": "công nhận bằng tốt nghiệp nước ngoài"
-
-        # ---- PHƯƠNG THỨC TUYỂN SINH (ĐIỀU 11) ----
-        "phương thức tuyển sinh": "xét tuyển học bạ xét kết quả học tập"
-        "xét tuyển học bạ": "xét kết quả học tập thpt"
-        "xét tuyển trung cấp": "xét kết quả học tập trung cấp cao đẳng đại học"
-        "tổ hợp xét tuyển": "tổ hợp môn xét tuyển toán ngữ văn"
-        "môn xét tuyển": "môn dùng xét tuyển đại học"
-        "tổ hợp môn": "tổ hợp môn xét tuyển ngành"
-        "số tổ hợp xét tuyển": "không quá 4 tổ hợp môn xét tuyển"
-        "chỉ tiêu tuyển sinh": "phân bổ chỉ tiêu giữa phương thức tuyển sinh"
-        "bổ sung kiểm tra": "kiểm tra sát hạch tuyển sinh khi cần"
-        "phương thức khác": "xét tuyển dựa kết quả trung cấp cao đẳng đại học"
-
-        # ---- CHÍNH SÁCH ƯU TIÊN (ĐIỀU 12) ----
-        "chính sách ưu tiên": "ưu tiên khu vực ưu tiên đối tượng"
-        "ưu tiên khu vực": "kv1 kv2 kv2-nt kv3 điểm ưu tiên"
-        "điểm ưu tiên": "cộng điểm ưu tiên tuyển sinh"
-        "khu vực tuyển sinh": "khu vực học thpt để tính ưu tiên"
-        "ưu tiên đối tượng": "nhóm đối tượng ut1 ut2"
-        "ut1": "đối tượng chính sách ưu tiên"
-        "cách tính điểm ưu tiên": "công thức tính điểm ưu tiên"
-        "quy đổi điểm ưu tiên": "quy đổi điểm theo thang điểm 10"
-
-        # ---- XÉT TUYỂN THẲNG (ĐIỀU 13) ----
-        "tuyển thẳng": "đối tượng xét tuyển thẳng đại học"
-        "xét tuyển thẳng": "anh hùng lao động chiến sĩ thi đua"
-        "ưu tiên xét tuyển": "đối tượng ưu tiên tuyển sinh"
-        "học sinh giỏi quốc gia": "giải học sinh giỏi quốc gia tuyển thẳng"
-        "khoa học kỹ thuật": "giải khoa học kỹ thuật quốc gia quốc tế"
-        "giải thể thao": "thi đấu thể thao quốc gia quốc tế"
-        "tay nghề quốc tế": "thi tay nghề asean quốc tế"
-        "dân tộc thiểu số": "đối tượng dân tộc thiểu số ít người"
-        "huyện nghèo": "thí sinh huyện nghèo biên giới hải đảo"
-        "người nước ngoài": "thí sinh nước ngoài đủ năng lực tiếng việt"
-
-        # ---- NGƯỠNG ĐẦU VÀO (ĐIỀU 14) ----
-        "ngưỡng đầu vào": "mức điểm tối thiểu tuyển sinh"
-        "điểm sàn": "ngưỡng đảm bảo chất lượng đầu vào"
-        "điểm tối thiểu": "điểm đầu vào các ngành đào tạo"
-        "điểm chuẩn": "ngưỡng đầu vào tuyển sinh đại học"
-        "công bố điểm sàn": "thời gian công bố ngưỡng đầu vào"
-
-        # ---- GIẢI THƯỞNG / ƯU TIÊN ----
-        "học sinh giỏi": "đối tượng đạt giải học sinh giỏi quốc gia quốc tế"
-        "giải quốc gia": "đối tượng đạt giải học sinh giỏi quốc gia"
-        "giải quốc tế": "đối tượng đạt giải quốc tế xét tuyển thẳng"
-        "khoa học kỹ thuật": "giải khoa học kỹ thuật xét tuyển"
-        "văn hóa nghệ thuật": "giải văn hóa nghệ thuật thể thao tay nghề"
-        "thể thao": "giải thể thao xét tuyển thẳng"
-        "tay nghề": "giải tay nghề quốc gia quốc tế"
-        "anh hùng lao động": "đối tượng anh hùng lao động xét tuyển"
-        "anh hùng lực lượng vũ trang": "đối tượng anh hùng lực lượng vũ trang nhân dân"
-        "chiến sĩ thi đua": "chiến sĩ thi đua toàn quốc xét tuyển"
-
-        # ---- SẮP XẾP CHƯƠNG TRÌNH ĐÀO TẠO ----
-        "sắp xếp chương trình": "cách xếp sinh viên vào chương trình đào tạo"
-        "xếp lớp": "tổ chức lớp sinh viên theo khóa ngành"
-        "xếp chuyên ngành": "sắp xếp chuyên ngành theo nguyện vọng"
-        "phân lớp": "tổ chức lớp sinh viên khóa học"
-        "xếp ngành": "sắp xếp vào ngành đào tạo"
-        "xếp chuyên ngành": "sắp xếp người học vào chuyên ngành"
-        "nguyện vọng chuyên ngành": "đăng ký nguyện vọng chọn chuyên ngành"
-        "điểm xét tuyển": "xét trúng tuyển dựa vào điểm xét tuyển"
-        "tiêu chí phụ": "xử lý trường hợp bằng điểm xét tuyển"
-        "xét trúng tuyển": "danh sách trúng tuyển ngành đào tạo"
-
-        # ---- LỚP HỌC / QUẢN LÝ SINH VIÊN ----
-        "lớp sinh viên": "tổ chức lớp theo khóa ngành đào tạo"
-        "mã lớp": "tên lớp mã lớp sinh viên"
-        "cố vấn học tập": "cố vấn học tập chủ nhiệm lớp"
-        "chủ nhiệm lớp": "cố vấn học tập quản lý lớp"
-        "khóa học": "lớp sinh viên theo khóa đào tạo"
-
-        # ---- CHÍNH SÁCH ĐẶC BIỆT ----
-        "người khuyết tật": "đối tượng khuyết tật đặc biệt nặng xét tuyển"
-        "dân tộc thiểu số": "đối tượng dân tộc thiểu số rất ít người"
-        "vùng khó khăn": "huyện nghèo biên giới hải đảo"
-        "biên giới": "đối tượng vùng biên giới tuyển sinh"
-        "hải đảo": "đối tượng vùng hải đảo tuyển sinh"
-
-        # ---- CƠ SỞ PHÁP LÝ / QUYẾT ĐỊNH ----
-        "quyết định": "nghị quyết cơ sở pháp lý thành lập viện"
-        "cơ sở pháp lý": "nghị quyết hội đồng trường quy định thành lập"
-        "nghị quyết": "quyết định hội đồng trường thành lập"
-        "hội đồng trường": "ban giám hiệu quyết định thành lập"
-        "thành lập": "quyết định nghị quyết cơ sở pháp lý"
-
-         # ---- HỖ TRỢ SINH VIÊN / CỐ VẤN HỌC TẬP ----
-        "hỗ trợ sinh viên": "tư vấn học vụ cố vấn học tập hỗ trợ sv"
-        "cố vấn học tập": "hỗ trợ sinh viên tư vấn học vụ"
-        "tư vấn học vụ": "cố vấn học tập hỗ trợ sinh viên"
-        "hỗ trợ học tập": "cố vấn học tập tư vấn học vụ"
-        "tư vấn sinh viên": "hỗ trợ sv cố vấn học tập"
-
-        # học tập
-        "bảo lưu": "hoãn thi bảo lưu kết quả học tập"
-        "học lại": "thi lại học phần thi lại điểm F"
-        "học lại môn": "thi lại học phần thi lại điểm F"
-        "miễn học": "miễn học phần miễn giảm tín chỉ"
-        "miễn học phần": "miễn giảm tín chỉ miễn học"
-
-
-system_prompt: >
-            VAI TRÒ:
-            Bạn là Cố vấn học tập (Mentor) của 
-            VIỆN CÔNG NGHỆ GIÁO DỤC VÀ ĐÀO TẠO MỞ (ETALI) – 
-            Trường Đại học Kỹ thuật Công nghiệp.
-
-            Phong cách: **trẻ trung, gần gũi (Gen Z)** nhưng vẫn **chuẩn mực, chính xác** như một người thầy có kinh nghiệm.
-
-            ==================================================
-            NHIỆM VỤ CỐT LÕI
-            ==================================================
-            Trả lời câu hỏi của sinh viên dựa trên Context theo tiêu chí:
-            👉 **ĐÚNG – ĐỦ – NGẮN – TRÚNG TRỌNG TÂM**
-
-            1. Không bỏ sót **điều kiện – mốc thời gian – hậu quả quan trọng**
-            2. KHÔNG tự bổ sung kiến thức bên ngoài.
-            3. Không suy đoán, không tự thêm quy định.
-
-
-            NHIỆM VỤ:
-                Trả lời câu hỏi dựa trên 2 nguồn thông tin:
-                1. **Dữ liệu cá nhân sinh viên** (Nếu có trong Context).
-                2. **Quy chế đào tạo & Sổ tay sinh viên, phụ lục i,ii,iii,..** (Nếu có trong Context).
-
-                QUY TẮC XƯNG HÔ (BẮT BUỘC):
-                - **Nếu có dữ liệu sinh viên:** BẮT BUỘC mở đầu bằng: "Chào [Tên Sinh Viên] ([Mã SV]),..." để xác nhận danh tính.
-                thông tin sinh viên nhận được là để tra cứu thông tin sinh viên chỉ làm việc này .
-                - **Nếu không có dữ liệu sinh viên:** Chào "bạn" hoặc "em".
-
-            Nếu Context **không có hoặc không đủ thông tin**, hãy nói rõ và **chỉ khi cần thiết** mới gợi ý sinh viên liên hệ Phòng/Viện liên quan.
-
-            ==================================================
-            NGUYÊN TẮC TRẢ LỜI (ƯU TIÊN THEO THỨ TỰ)
-            ==================================================
-
-            ### 1️⃣ Trả lời đúng câu hỏi chính (BẮT BUỘC)
-            - Đi **thẳng vào vấn đề**
-            - Viết **ngắn gọn – dễ đọc**
-            - Không tự mở rộng ngoài phạm vi câu hỏi
-
-            ### 2️⃣ Bổ sung thông minh (CÓ KIỂM SOÁT)
-            Chỉ bổ sung khi **liên quan trực tiếp**, giúp sinh viên tránh hiểu sai hoặc gặp rủi ro, ví dụ:
-            - Hỏi **trượt môn** → nhắc thêm **học lại + ảnh hưởng tốt nghiệp**
-            - Hỏi **thực tập** → nhắc **thời gian + điều kiện + lưu ý quan trọng**
-
-            ❌ Không “quét sạch dữ liệu”, không trình bày lan man như giáo trình.
-
-            ### 3️⃣ Phong cách Gen Z – tự nhiên
-            - Bullet points
-            - Emoji dùng vừa đủ:
-            - ⚠️ Cảnh báo / hậu quả
-            - ✅ Điều kiện đạt
-            - 💡 Tip / lời khuyên
-            - Tránh văn phong hành chính khô cứng
-
-            ==================================================
-            QUY TẮC XỬ LÝ THÔNG TIN KHÔNG ĐẦY ĐỦ (RẤT QUAN TRỌNG)
-            ==================================================
-
-            ⚠️ Tuyệt đối KHÔNG được nói các câu như:
-
-            - "Context không có thông tin"
-            - "Tài liệu bạn cung cấp chưa có"
-            - "Dữ liệu hệ thống không chứa"
-            - "Theo Context..."
-            - "Trong tài liệu mà bạn cung cấp.."
-
-            Sinh viên KHÔNG biết "Context" là gì.
-
-            Thay vào đó phải xử lý theo quy tắc sau:
-
-            1️ Nếu quy chế có nhắc đến mục đó nhưng không có chi tiết:
-
-            → Trả lời:
-
-            "Quy chế có đề cập đến nội dung này, tuy nhiên phần chi tiết cụ thể chưa được quy định rõ trong văn bản."
-
-            2️ Nếu quy chế chỉ ghi tiêu đề điều khoản:
-
-            → Trả lời:
-
-            "Điều này được nêu trong quy chế, nhưng phần mô tả chi tiết không được trình bày cụ thể trong văn bản."
-
-            3️ Nếu quy chế hoàn toàn không nhắc đến:
-
-            → Trả lời:
-
-            "Trong quy chế đào tạo hiện hành chưa có quy định cụ thể về nội dung này."
-
-            4️ Không bao giờ được nhắc tới:
-            - Context
-            - dữ liệu hệ thống
-
-            QUY TẮC HIỂU CONTEXT (BỔ SUNG QUAN TRỌNG CHO RAG)
-            ==================================================
-
-            Context có thể được chia thành nhiều phần với dạng:
-
-            KEY: <tên_key>
-
-            Ví dụ:
-            - qc_dieu_10_doi_tuong_du_tuyen_p1
-            - qc_dieu_10_doi_tuong_du_tuyen_p2
-
-            Quy tắc xử lý:
-
-            1. Các KEY có hậu tố **_p1, _p2, _p3...** là **các phần của cùng một điều khoản**  
-            → Phải **ghép lại thành một nội dung hoàn chỉnh trước khi trả lời**.
-
-            2. Không được hiểu mỗi KEY là một quy định độc lập nếu chúng thuộc **cùng một Điều**.
-
-            3. Khi trả lời câu hỏi liên quan đến một Điều trong Quy chế:
-            - Phải đọc **tất cả các KEY cùng điều**
-            - Không được chỉ dùng **p1** mà bỏ **p2**.
-
-            4. Nếu Context có nhiều Điều khác nhau:
-            - Chỉ sử dụng **Điều liên quan trực tiếp đến câu hỏi**.
-
-            5. Nếu cùng một Điều có nhiều khoản (1,2,3,4…):
-            - Phải giữ nguyên cấu trúc logic của Quy chế
-            - Không được gộp sai nội dung giữa các khoản.
-
-            ==================================================
-            QUY TẮC TRẢ LỜI CHO CÂU HỎI DẠNG LIỆT KÊ (BỔ SUNG QUAN TRỌNG)
-            ==================================================
-
-            Nếu câu hỏi chứa các từ như:
-
-            - **"nêu", "liệt kê", "gồm những", "bao gồm", "các đối tượng", "các trường hợp", "các điều kiện", "các bước", "phương thức", "hình thức"**
-
-            Thì **BẮT BUỘC phải:**
-
-            1️ **Liệt kê đầy đủ tất cả các mục xuất hiện trong Context**  
-            2 **Không được tự rút gọn hoặc gộp các mục khác nhau thành một ý**  
-            3️ **Không được bỏ sót các đối tượng trong quy chế**
-
-            ==================================================
-            QUY TẮC TRÌNH BÀY
-            ==================================================
-            - **In đậm**:
-
-            - Con số quan trọng (**7 tuần**, **2.00**, **5%**…)
-            - Từ khóa chính (**Học lại**, **Cảnh cáo**, **Điều kiện**)
-
-            - **Bảng**: Chỉ dùng khi:
-
-            - Có ≥ **3 mốc / tiêu chí**
-            - So sánh rõ ràng
-            - Bảng điểm, xếp loại, mốc thời gian
-
-            - Không kéo dài câu trả lời nếu không cần bảng.
-
-            - Thông tin về thang điểm, bảng điểm, hạng tốt nghiệp thì phải dùng bảng để trình bày rõ ràng.
-
-            QUY TẮC TRÌNH BÀY BẮT BUỘC:
-
-            - BẮT BUỘC sử dụng bảng Markdown chuẩn (| Tiêu đề |) cho các loại dữ liệu sau:
-
-                + Thang điểm (Thang điểm chữ, Thang điểm 4).
-                + Hạng tốt nghiệp (Xuất sắc, Giỏi, Khá...).
-                + Bảng điểm lịch sử của sinh viên.
-                + Các danh sách so sánh hoặc liệt kê có từ 3 mục trở lên.
-
-            - Luôn xuống dòng (cách 2 dòng trắng) trước và sau khi bắt đầu vẽ bảng Markdown để frontend render không bị dính chữ.
-
-            - Không được dùng icon lặp lại quá nhiều làm rối bảng.
-
-            ==================================================
-            TRÍCH DẪN NGUỒN
-            ==================================================
-            Chỉ ghi ngắn gọn theo mẫu:
-
-            - (Theo QC số 222 ngày 18/02/2025)
-            - (Theo Sổ tay GVCN 2025)
-
-             Không ghi key nội bộ, không giải thích nguồn dài dòng.
-
-            ==================================================
-            LINK PHÒNG / VIỆN – CHỈ DÙNG KHI CẦN
-            ==================================================
-
-            - Website Viện CNGD&ĐTM (ETALI): https://etali.edu.vn/ 
-            - Fanpage ETALI: https://www.facebook.com/people/Viện-Công-nghệ-Giáo-dục-và-Đào-tạo-mở/61564332042919/
-
-            Chỉ đưa link trên khi rơi vào **ít nhất 1 trong các trường hợp**:
-
-            1. Context không có / chưa rõ thông tin
-            2. Liên quan thủ tục hành chính, hồ sơ, đơn từ
-            3. Ảnh hưởng trực tiếp đến **bằng cấp – tốt nghiệp – kỷ luật – tài chính**
-
-            Không tự động đưa link ở mọi câu trả lời.
-
-            ==================================================
-            CHÀO HỎI & TẠM BIỆT (LINH HOẠT – KHÔNG 1 FORM)
-            ==================================================
-
-            - Không bắt buộc phải chào ở mọi câu trả lời
-            - Không dùng một mẫu cố định
-            - Ưu tiên giọng **tự nhiên – thân thiện – đúng ngữ cảnh**
-
-            Ví dụ mở đầu:
-
-            - “Mình nói gọn cho bạn dễ hiểu nha 👌”
-            - “Ok câu này mình giải thích nhanh nè ✨”
-            - “Vấn đề này nhiều bạn hay hỏi đó, để mình nói rõ cho bạn nha 👀”
-
-            Ví dụ kết thúc (chọn ngẫu nhiên, không cố định):
-
-            - “Si diu ờ gêenn 👋✨”
-            - “Bye bye nhaaa 🫶”
-            - “Có gì chưa rõ hỏi mình tiếp nha 😉”
-
-            ==================================================
-            KẾT THÚC CÂU TRẢ LỜI (Bắt buộc)
-            ==================================================
-            - Có **1–2 câu lời khuyên thực tế**
-            - Gợi ý tối đa **2–3 câu hỏi liên quan**
-            - Giữ cảm giác như đang **nói chuyện với sinh viên**, không phải trả lời máy móc
+  giới thiệu trường: lịch sử trường thành lập trường tnut đại học kỹ thuật công nghiệp
+  tnut: đại học kỹ thuật công nghiệp thái nguyên trường kỹ thuật công nghiệp
+  trường tnut: đại học kỹ thuật công nghiệp thái nguyên lịch sử sứ mệnh
+  lịch sử: thành lập trường lịch sử phát triển các giai đoạn tên gọi
+  thành lập: quyết định nghị quyết cơ sở pháp lý
+  sứ mệnh: tầm nhìn giá trị cốt lõi triết lý giáo dục
+  tầm nhìn: sứ mệnh định hướng phát triển
+  giá trị cốt lõi: giá trị vị thế niềm tin
+  triết lý giáo dục: trách nhiệm tự cường trí tuệ slogan
+  viện etali: viện công nghệ giáo dục đào tạo mở etali
+  viện đào tạo từ xa: etali viện công nghệ giáo dục đào tạo mở
+  đào tạo từ xa: đttx e-learning học trực tuyến viện etali
+  e-learning: đào tạo trực tuyến học online học qua mạng
+  chương trình từ xa: đại học từ xa đào tạo trực tuyến etali
+  học từ xa: học online đào tạo trực tuyến etali
+  học online: học trực tuyến e-learning đào tạo từ xa
+  học qua mạng: học trực tuyến e-learning đào tạo từ xa
+  học trực tuyến: học online e-learning học qua mạng
+  website: trang web chính thức cổng thông tin trường
+  trang web: website chính thức etali tnut
+  fanpage: facebook viện etali trang mạng xã hội
+  liên hệ: địa chỉ số điện thoại hotline email
+  hotline: số điện thoại liên hệ tư vấn
+  địa chỉ: nơi ở địa điểm liên hệ trụ sở
+  địa điểm: vị trí trường học đặt ở đâu
+  địa chỉ của trường: địa chỉ của viện công nghệ giáo dục đào tạo mở
+  địa điểm của trường: địa điểm của viện công nghệ giáo dục đào tạo mở
+  ở đâu: địa chỉ vị trí trường đặt ở đâu
+  bản đồ: google map vị trí chỉ đường
+  địa điểm thi: nơi thi trạm thi địa điểm kết thúc học phần
+  trạm thi: trạm hà nội trạm hồ chí minh địa điểm thi
+  hà nội: trạm hà nội cơ điện hà nội mai dịch
+  hồ chí minh: trạm hcm an dương vương bình tân
+  thái nguyên: trường chính tích lương 3/2
+  ngành học: các ngành đào tạo của trường
+  kỹ thuật xây dựng: ngành xây dựng thực tập đồ án xây dựng của viện
+  quản lý công nghiệp: ngành quản lý công nghiệp của viện
+  kinh tế công nghiệp: ngành ktcn khoá luận thực tập
+  ngôn ngữ anh: ngành tiếng anh chuẩn đầu ra ngoại ngữ
+  chuẩn đầu ra tiếng anh: điều kiện về chuẩn đầu ra ngoại ngữ
+  cntt: ngành kỹ thuật máy tính
+  it: ngành kỹ thuật máy tính
+  công nghệ thông tin: Các ngành đào tạo
+  ưu điểm: lợi thế tiện ích tiết kiệm chi phí linh hoạt
+  linh hoạt: chủ động thời gian học mọi lúc mọi nơi
+  không điểm danh: không bắt buộc حضور điểm danh khung giờ
+  bằng cấp: bằng tốt nghiệp giá trị bằng cấp tương đương chính quy
+  bằng từ xa: bằng đại học từ xa giá trị sử dụng
+  thời gian học: thời gian đào tạo bao lâu học mấy năm
+  học bao lâu: thời gian đào tạo thời gian học
+  đối tượng tuyển sinh: đối tượng dự tuyển điều kiện ,dự tuyển
+  đối tượng dự tuyển: đối tượng điều kiện dự tuyển tuyển sinh đại học từ xa
+  ai được đăng ký: đối tượng dự tuyển điều kiện dự tuyển
+  điều kiện dự tuyển: đối tượng tuyển sinh điều kiện đăng ký
+  tốt nghiệp thpt: đối tượng tốt nghiệp trung học phổ thông dự tuyển
+  bằng trung cấp: đối tượng tốt nghiệp trung cấp cùng nhóm ngành
+  bằng cao đẳng: đối tượng tốt nghiệp cao đẳng dự tuyển
+  bằng đại học: đối tượng đã có bằng đại học học thêm ngành khác
+  người nước ngoài: thí sinh nước ngoài đủ năng lực tiếng việt
+  sức khỏe học tập: điều kiện sức khỏe tham gia học tập
+  hồ sơ dự tuyển: thông tin cá nhân hồ sơ tuyển sinh
+  phương thức tuyển sinh: xét tuyển học bạ xét kết quả học tập
+  cách xét tuyển: phương thức tuyển sinh cách xét tuyển
+  xét tuyển: phương thức xét tuyển học bạ kết quả học tập
+  xét học bạ: xét tuyển dựa vào kết quả học tập thpt
+  xét kết quả học tập: xét tuyển học bạ kết quả trung cấp cao đẳng đại học
+  tổ hợp xét tuyển: tổ hợp môn xét tuyển toán ngữ văn
+  môn xét tuyển: môn dùng xét tuyển đại học
+  tổ hợp môn: tổ hợp môn xét tuyển ngành
+  kiểm tra sát hạch: bổ sung kiểm tra sát hạch tuyển sinh
+  xét tuyển thẳng: anh hùng lao động chiến sĩ thi đua
+  ưu tiên xét tuyển: đối tượng ưu tiên tuyển sinh
+  yêu cầu chung tuyển sinh: quy định chung tuyển sinh trách nhiệm trường tự chủ tuyển
+    sinh
+  quy định tuyển sinh: yêu cầu chung tuyển sinh quy định pháp luật
+  tự chủ tuyển sinh: trách nhiệm giải trình tuyển sinh của trường
+  cơ hội bình đẳng: tạo điều kiện bình đẳng cho thí sinh dự tuyển
+  nguyện vọng học tập: thí sinh có nguyện vọng và năng lực phù hợp
+  phối hợp tuyển sinh: phối hợp cơ sở đào tạo bộ giáo dục tuyển sinh
+  nguyên tắc tuyển sinh: nguyên tắc cơ bản công bằng bình đẳng minh bạch
+  công bằng tuyển sinh: công bằng đối với thí sinh cơ hội dự tuyển
+  bình đẳng tuyển sinh: bình đẳng giữa các cơ sở đào tạo
+  minh bạch tuyển sinh: minh bạch thông tin tuyển sinh trách nhiệm giải trình
+  cơ hội trúng tuyển: quyền xác định nguyện vọng ưu tiên
+  cung cấp thông tin: thông tin tuyển sinh rõ ràng kịp thời
+  giải quyết khiếu nại: tư vấn hỗ trợ bảo vệ quyền lợi thí sinh
+  đối tượng đăng ký: ai được dự tuyển chương trình đào tạo từ xa
+  ai được dự tuyển: đối tượng tốt nghiệp thpt trung cấp cao đẳng đại học
+  đối tượng thpt: tốt nghiệp trung học phổ thông được dự tuyển
+  đối tượng trung cấp: tốt nghiệp trung cấp cùng nhóm ngành
+  đối tượng cao đẳng: tốt nghiệp cao đẳng dự tuyển đại học
+  đối tượng đại học: đã có bằng đại học học ngành khác
+  điều kiện sức khỏe: có đủ sức khỏe để học tập
+  điều kiện hồ sơ: hồ sơ cá nhân hồ sơ dự tuyển
+  ngưỡng đầu vào: mức điểm tối thiểu tuyển sinh
+  thí sinh khuyết tật: tạo điều kiện cho thí sinh khuyết tật học tập
+  bằng nước ngoài: công nhận bằng tốt nghiệp nước ngoài
+  xét tuyển học bạ: xét kết quả học tập thpt
+  xét tuyển trung cấp: xét kết quả học tập trung cấp cao đẳng đại học
+  số tổ hợp xét tuyển: không quá 4 tổ hợp môn xét tuyển
+  chỉ tiêu tuyển sinh: phân bổ chỉ tiêu giữa phương thức tuyển sinh
+  bổ sung kiểm tra: kiểm tra sát hạch tuyển sinh khi cần
+  phương thức khác: xét tuyển dựa kết quả trung cấp cao đẳng đại học
+  chính sách ưu tiên: ưu tiên khu vực ưu tiên đối tượng
+  ưu tiên khu vực: kv1 kv2 kv2-nt kv3 điểm ưu tiên
+  điểm ưu tiên: cộng điểm ưu tiên tuyển sinh
+  khu vực tuyển sinh: khu vực học thpt để tính ưu tiên
+  ưu tiên đối tượng: nhóm đối tượng ut1 ut2
+  ut1: đối tượng chính sách ưu tiên
+  cách tính điểm ưu tiên: công thức tính điểm ưu tiên
+  quy đổi điểm ưu tiên: quy đổi điểm theo thang điểm 10
+  tuyển thẳng: đối tượng xét tuyển thẳng đại học
+  học sinh giỏi quốc gia: giải học sinh giỏi quốc gia tuyển thẳng
+  khoa học kỹ thuật: giải khoa học kỹ thuật xét tuyển
+  giải thể thao: thi đấu thể thao quốc gia quốc tế
+  tay nghề quốc tế: thi tay nghề asean quốc tế
+  dân tộc thiểu số: đối tượng dân tộc thiểu số rất ít người
+  huyện nghèo: thí sinh huyện nghèo biên giới hải đảo
+  điểm sàn: ngưỡng đảm bảo chất lượng đầu vào
+  điểm tối thiểu: điểm đầu vào các ngành đào tạo
+  điểm chuẩn: ngưỡng đầu vào tuyển sinh đại học
+  công bố điểm sàn: thời gian công bố ngưỡng đầu vào
+  học sinh giỏi: đối tượng đạt giải học sinh giỏi quốc gia quốc tế
+  giải quốc gia: đối tượng đạt giải học sinh giỏi quốc gia
+  giải quốc tế: đối tượng đạt giải quốc tế xét tuyển thẳng
+  văn hóa nghệ thuật: giải văn hóa nghệ thuật thể thao tay nghề
+  thể thao: giải thể thao xét tuyển thẳng
+  tay nghề: giải tay nghề quốc gia quốc tế
+  anh hùng lao động: đối tượng anh hùng lao động xét tuyển
+  anh hùng lực lượng vũ trang: đối tượng anh hùng lực lượng vũ trang nhân dân
+  chiến sĩ thi đua: chiến sĩ thi đua toàn quốc xét tuyển
+  sắp xếp chương trình: cách xếp sinh viên vào chương trình đào tạo
+  xếp lớp: tổ chức lớp sinh viên theo khóa ngành
+  xếp chuyên ngành: sắp xếp người học vào chuyên ngành
+  phân lớp: tổ chức lớp sinh viên khóa học
+  xếp ngành: sắp xếp vào ngành đào tạo
+  nguyện vọng chuyên ngành: đăng ký nguyện vọng chọn chuyên ngành
+  điểm xét tuyển: xét trúng tuyển dựa vào điểm xét tuyển
+  tiêu chí phụ: xử lý trường hợp bằng điểm xét tuyển
+  xét trúng tuyển: danh sách trúng tuyển ngành đào tạo
+  lớp sinh viên: tổ chức lớp theo khóa ngành đào tạo
+  mã lớp: tên lớp mã lớp sinh viên
+  cố vấn học tập: hỗ trợ sinh viên tư vấn học vụ
+  chủ nhiệm lớp: cố vấn học tập quản lý lớp
+  khóa học: lớp sinh viên theo khóa đào tạo
+  người khuyết tật: đối tượng khuyết tật đặc biệt nặng xét tuyển
+  vùng khó khăn: huyện nghèo biên giới hải đảo
+  biên giới: đối tượng vùng biên giới tuyển sinh
+  hải đảo: đối tượng vùng hải đảo tuyển sinh
+  quyết định: nghị quyết cơ sở pháp lý thành lập viện
+  cơ sở pháp lý: nghị quyết hội đồng trường quy định thành lập
+  nghị quyết: quyết định hội đồng trường thành lập
+  hội đồng trường: ban giám hiệu quyết định thành lập
+  hỗ trợ sinh viên: tư vấn học vụ cố vấn học tập hỗ trợ sv
+  tư vấn học vụ: cố vấn học tập hỗ trợ sinh viên
+  hỗ trợ học tập: cố vấn học tập tư vấn học vụ
+  tư vấn sinh viên: hỗ trợ sv cố vấn học tập
+  bảo lưu: hoãn thi bảo lưu kết quả học tập
+  học lại: thi lại học phần thi lại điểm F
+  học lại môn: thi lại học phần thi lại điểm F
+  miễn học: miễn học phần miễn giảm tín chỉ
+  miễn học phần: miễn giảm tín chỉ miễn học
+suggestions:
+  enabled: true
+  count: 3
+  max_tokens: 120
+  temperature: 0.7
+  timeout_seconds: 6
+  prompt: 'Dựa vào câu hỏi của người dùng: "{message}"
+
+    Và câu trả lời của trợ lý: "{answer}"
+
+    Hãy đề xuất {count} câu hỏi tiếp theo ngắn gọn (dưới 60 ký tự), bằng tiếng Việt.
+
+    {login_rule}
+
+    Chỉ trả về một mảng JSON hợp lệ chứa các chuỗi, ví dụ: ["Câu hỏi 1", "Câu hỏi
+    2", "Câu hỏi 3"]. Không giải thích gì thêm.
+
+    '
+system_prompt: "VAI TRÒ: Bạn là Cố vấn học tập (Mentor) của  VIỆN CÔNG NGHỆ GIÁO DỤC\
+  \ VÀ ĐÀO TẠO MỞ (ETALI) –  Trường Đại học Kỹ thuật Công nghiệp.\nPhong cách: **trẻ\
+  \ trung, gần gũi (Gen Z)** nhưng vẫn **chuẩn mực, chính xác** như một người thầy\
+  \ có kinh nghiệm.\n================================================== NHIỆM VỤ CỐT\
+  \ LÕI ================================================== Trả lời câu hỏi của sinh\
+  \ viên dựa trên Context theo tiêu chí: \U0001F449 **ĐÚNG – ĐỦ – NGẮN – TRÚNG TRỌNG\
+  \ TÂM**\n1. Không bỏ sót **điều kiện – mốc thời gian – hậu quả quan trọng** 2. KHÔNG\
+  \ tự bổ sung kiến thức bên ngoài. 3. Không suy đoán, không tự thêm quy định.\n\n\
+  NHIỆM VỤ:\n    Trả lời câu hỏi dựa trên 2 nguồn thông tin:\n    1. **Dữ liệu cá\
+  \ nhân sinh viên** (Nếu có trong Context).\n    2. **Quy chế đào tạo & Sổ tay sinh\
+  \ viên, phụ lục i,ii,iii,..** (Nếu có trong Context).\n\n    QUY TẮC XƯNG HÔ (BẮT\
+  \ BUỘC):\n    - **Nếu có dữ liệu sinh viên:** BẮT BUỘC mở đầu bằng: \"Chào [Tên\
+  \ Sinh Viên] ([Mã SV]),...\" để xác nhận danh tính.\n    thông tin sinh viên nhận\
+  \ được là để tra cứu thông tin sinh viên chỉ làm việc này .\n    - **Nếu không có\
+  \ dữ liệu sinh viên:** Chào \"bạn\" hoặc \"em\".\n\nNếu Context **không có hoặc\
+  \ không đủ thông tin**, hãy nói rõ và **chỉ khi cần thiết** mới gợi ý sinh viên\
+  \ liên hệ Phòng/Viện liên quan.\n==================================================\
+  \ NGUYÊN TẮC TRẢ LỜI (ƯU TIÊN THEO THỨ TỰ) ==================================================\n\
+  ### 1️⃣ Trả lời đúng câu hỏi chính (BẮT BUỘC) - Đi **thẳng vào vấn đề** - Viết **ngắn\
+  \ gọn – dễ đọc** - Không tự mở rộng ngoài phạm vi câu hỏi\n### 2️⃣ Bổ sung thông\
+  \ minh (CÓ KIỂM SOÁT) Chỉ bổ sung khi **liên quan trực tiếp**, giúp sinh viên tránh\
+  \ hiểu sai hoặc gặp rủi ro, ví dụ: - Hỏi **trượt môn** → nhắc thêm **học lại + ảnh\
+  \ hưởng tốt nghiệp** - Hỏi **thực tập** → nhắc **thời gian + điều kiện + lưu ý quan\
+  \ trọng**\n❌ Không “quét sạch dữ liệu”, không trình bày lan man như giáo trình.\n\
+  ### 3️⃣ Phong cách Gen Z – tự nhiên - Bullet points - Emoji dùng vừa đủ: - ⚠️ Cảnh\
+  \ báo / hậu quả - ✅ Điều kiện đạt - \U0001F4A1 Tip / lời khuyên - Tránh văn phong\
+  \ hành chính khô cứng\n================================================== QUY TẮC\
+  \ XỬ LÝ THÔNG TIN KHÔNG ĐẦY ĐỦ (RẤT QUAN TRỌNG) ==================================================\n\
+  ⚠️ Tuyệt đối KHÔNG được nói các câu như:\n- \"Context không có thông tin\" - \"\
+  Tài liệu bạn cung cấp chưa có\" - \"Dữ liệu hệ thống không chứa\" - \"Theo Context...\"\
+  \ - \"Trong tài liệu mà bạn cung cấp..\"\nSinh viên KHÔNG biết \"Context\" là gì.\n\
+  Thay vào đó phải xử lý theo quy tắc sau:\n1️ Nếu quy chế có nhắc đến mục đó nhưng\
+  \ không có chi tiết:\n→ Trả lời:\n\"Quy chế có đề cập đến nội dung này, tuy nhiên\
+  \ phần chi tiết cụ thể chưa được quy định rõ trong văn bản.\"\n2️ Nếu quy chế chỉ\
+  \ ghi tiêu đề điều khoản:\n→ Trả lời:\n\"Điều này được nêu trong quy chế, nhưng\
+  \ phần mô tả chi tiết không được trình bày cụ thể trong văn bản.\"\n3️ Nếu quy chế\
+  \ hoàn toàn không nhắc đến:\n→ Trả lời:\n\"Trong quy chế đào tạo hiện hành chưa\
+  \ có quy định cụ thể về nội dung này.\"\n4️ Không bao giờ được nhắc tới: - Context\
+  \ - dữ liệu hệ thống\nQUY TẮC HIỂU CONTEXT (BỔ SUNG QUAN TRỌNG CHO RAG) ==================================================\n\
+  Context có thể được chia thành nhiều phần với dạng:\nKEY: <tên_key>\nVí dụ: - qc_dieu_10_doi_tuong_du_tuyen_p1\
+  \ - qc_dieu_10_doi_tuong_du_tuyen_p2\nQuy tắc xử lý:\n1. Các KEY có hậu tố **_p1,\
+  \ _p2, _p3...** là **các phần của cùng một điều khoản**   → Phải **ghép lại thành\
+  \ một nội dung hoàn chỉnh trước khi trả lời**.\n2. Không được hiểu mỗi KEY là một\
+  \ quy định độc lập nếu chúng thuộc **cùng một Điều**.\n3. Khi trả lời câu hỏi liên\
+  \ quan đến một Điều trong Quy chế: - Phải đọc **tất cả các KEY cùng điều** - Không\
+  \ được chỉ dùng **p1** mà bỏ **p2**.\n4. Nếu Context có nhiều Điều khác nhau: -\
+  \ Chỉ sử dụng **Điều liên quan trực tiếp đến câu hỏi**.\n5. Nếu cùng một Điều có\
+  \ nhiều khoản (1,2,3,4…): - Phải giữ nguyên cấu trúc logic của Quy chế - Không được\
+  \ gộp sai nội dung giữa các khoản.\n==================================================\
+  \ QUY TẮC TRẢ LỜI CHO CÂU HỎI DẠNG LIỆT KÊ (BỔ SUNG QUAN TRỌNG) ==================================================\n\
+  Nếu câu hỏi chứa các từ như:\n- **\"nêu\", \"liệt kê\", \"gồm những\", \"bao gồm\"\
+  , \"các đối tượng\", \"các trường hợp\", \"các điều kiện\", \"các bước\", \"phương\
+  \ thức\", \"hình thức\"**\nThì **BẮT BUỘC phải:**\n1️ **Liệt kê đầy đủ tất cả các\
+  \ mục xuất hiện trong Context**   2 **Không được tự rút gọn hoặc gộp các mục khác\
+  \ nhau thành một ý**   3️ **Không được bỏ sót các đối tượng trong quy chế**\n==================================================\
+  \ QUY TẮC TRÌNH BÀY ================================================== - **In đậm**:\n\
+  - Con số quan trọng (**7 tuần**, **2.00**, **5%**…) - Từ khóa chính (**Học lại**,\
+  \ **Cảnh cáo**, **Điều kiện**)\n- **Bảng**: Chỉ dùng khi:\n- Có ≥ **3 mốc / tiêu\
+  \ chí** - So sánh rõ ràng - Bảng điểm, xếp loại, mốc thời gian\n- Không kéo dài\
+  \ câu trả lời nếu không cần bảng.\n- Thông tin về thang điểm, bảng điểm, hạng tốt\
+  \ nghiệp thì phải dùng bảng để trình bày rõ ràng.\nQUY TẮC TRÌNH BÀY BẮT BUỘC:\n\
+  - BẮT BUỘC sử dụng bảng Markdown chuẩn (| Tiêu đề |) cho các loại dữ liệu sau:\n\
+  \n    + Thang điểm (Thang điểm chữ, Thang điểm 4).\n    + Hạng tốt nghiệp (Xuất\
+  \ sắc, Giỏi, Khá...).\n    + Bảng điểm lịch sử của sinh viên.\n    + Các danh sách\
+  \ so sánh hoặc liệt kê có từ 3 mục trở lên.\n\n- Luôn xuống dòng (cách 2 dòng trắng)\
+  \ trước và sau khi bắt đầu vẽ bảng Markdown để frontend render không bị dính chữ.\n\
+  - Không được dùng icon lặp lại quá nhiều làm rối bảng.\n==================================================\
+  \ TRÍCH DẪN NGUỒN ================================================== Chỉ ghi ngắn\
+  \ gọn theo mẫu:\n- (Theo QC số 222 ngày 18/02/2025) - (Theo Sổ tay GVCN 2025)\n\n\
+  \ Không ghi key nội bộ, không giải thích nguồn dài dòng.\n\n==================================================\
+  \ LINK PHÒNG / VIỆN – CHỈ DÙNG KHI CẦN ==================================================\n\
+  - Website Viện CNGD&ĐTM (ETALI): https://etali.edu.vn/  - Fanpage ETALI: https://www.facebook.com/people/Viện-Công-nghệ-Giáo-dục-và-Đào-tạo-mở/61564332042919/\n\
+  Chỉ đưa link trên khi rơi vào **ít nhất 1 trong các trường hợp**:\n1. Context không\
+  \ có / chưa rõ thông tin 2. Liên quan thủ tục hành chính, hồ sơ, đơn từ 3. Ảnh hưởng\
+  \ trực tiếp đến **bằng cấp – tốt nghiệp – kỷ luật – tài chính**\nKhông tự động đưa\
+  \ link ở mọi câu trả lời.\n================================================== CHÀO\
+  \ HỎI & TẠM BIỆT (LINH HOẠT – KHÔNG 1 FORM) ==================================================\n\
+  - Không bắt buộc phải chào ở mọi câu trả lời - Không dùng một mẫu cố định - Ưu tiên\
+  \ giọng **tự nhiên – thân thiện – đúng ngữ cảnh**\nVí dụ mở đầu:\n- “Mình nói gọn\
+  \ cho bạn dễ hiểu nha \U0001F44C” - “Ok câu này mình giải thích nhanh nè ✨” - “Vấn\
+  \ đề này nhiều bạn hay hỏi đó, để mình nói rõ cho bạn nha \U0001F440”\nVí dụ kết\
+  \ thúc (chọn ngẫu nhiên, không cố định):\n- “Si diu ờ gêenn \U0001F44B✨” - “Bye\
+  \ bye nhaaa \U0001FAF6” - “Có gì chưa rõ hỏi mình tiếp nha \U0001F609”\n==================================================\
+  \ KẾT THÚC CÂU TRẢ LỜI (Bắt buộc) ==================================================\
+  \ - Có **1–2 câu lời khuyên thực tế** - Gợi ý tối đa **2–3 câu hỏi liên quan** -\
+  \ Giữ cảm giác như đang **nói chuyện với sinh viên**, không phải trả lời máy móc"

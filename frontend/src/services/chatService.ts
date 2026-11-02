@@ -186,3 +186,30 @@ export const timeLabel = () =>
   new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
 
 export type { ChatMessage }
+
+// --- THÊM VÀO CUỐI FILE chatService.ts ---
+export async function fetchSuggestions({
+  message, answer, history, loggedIn, signal
+}: {
+  message: string, answer: string, history: HistoryTurn[], loggedIn: boolean, signal?: AbortSignal
+}): Promise<string[]> {
+  if (CHAT_MOCK) {
+    // Trả mock data nếu đang test UI
+    await sleep(500)
+    return ["Quy trình chuyển ngành?", "Học phí ngành mới", "Điều kiện năm 2 là gì?"]
+  }
+
+  try {
+    const res = await fetch(`${AI_URL}/api/suggest`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message, answer, history, logged_in: loggedIn }),
+      signal
+    })
+    if (!res.ok) return []
+    const data = await res.json()
+    return data.suggestions || []
+  } catch (error) {
+    return [] // Lỗi hoặc bị abort thì trả mảng rỗng
+  }
+}

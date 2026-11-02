@@ -4,16 +4,17 @@ import re
 import json
 import yaml
 import warnings
+import threading
 from pathlib import Path
 from typing import Generator, List
 from functools import lru_cache
 from langchain_chroma import Chroma
 from langchain_core.embeddings import Embeddings
-from sentence_transformers import SentenceTransformer, CrossEncoder
+from sentence_transformers import SentenceTransformer
 from openai import OpenAI
 from dotenv import load_dotenv
 from student_api import get_student_data, format_student_data_for_llm
-
+import asyncio
 load_dotenv()
 
 DEEPSEEK_API_KEY = os.getenv("DEEPSEEK_API_KEY")
@@ -22,14 +23,13 @@ DEEPSEEK_API_URL = os.getenv("DEEPSEEK_API_URL", "https://api.deepseek.com/chat/
 # CẤU HÌNH DB
 DB_PATH          = os.getenv("CHROMA_DB_PATH", "../rag-service/chroma-db")
 MODEL_EMBEDDING  = os.getenv("MODEL_EMBEDDING", "BAAI/bge-m3")
-MODEL_RERANKER   = os.getenv("MODEL_RERANKER", "BAAI/bge-reranker-v2-m3")
 SIMILARITY_TOP_K = int(os.getenv("SIMILARITY_TOP_K"))    # số chunk lấy từ Chroma
-MAX_RERANK_DOCS  = int(os.getenv("MAX_RERANK_DOCS"))     # số full-doc đưa vào reranker
-RERANK_TOP_K     = int(os.getenv("RERANK_TOP_K"))        # số doc tốt nhất gửi LLM
-MAX_RERANK_CHARS = int(os.getenv("MAX_RERANK_CHARS"))    # cắt tạm cho reranker
+RERANK_TOP_K     = int(os.getenv("RERANK_TOP_K"))        # số doc tốt nhất gửi LLM (lấy theo similarity)
 
-# BẬT/TẮT RERANK (true/false, 1/0, yes/no, on/off)
-ENABLE_RERANK = os.getenv("ENABLE_RERANK", "false").strip().lower() in ("1", "true", "yes", "on")
+# Rerank: TẮT HẲN, không load model reranker
+ENABLE_RERANK = False
+reranker      = None
+USE_RERANK    = False
 
 
 warnings.filterwarnings("ignore")
@@ -66,32 +66,42 @@ class SentenceTransformerEmbeddings(Embeddings):
         ).tolist()
 
 
-# KHỞI TẠO MODEL + DB 
+# ---------- Embedding "lười": chỉ load bge-m3 khi cần encode lần đầu ----------
+_model_lock      = threading.Lock()
+_embedding_model = None
+
+
+def get_embedding_model() -> SentenceTransformerEmbeddings:
+    """Load bge-m3 ở lần gọi đầu tiên (upload/reindex đầu tiên hoặc câu hỏi chat đầu tiên)."""
+    global _embedding_model
+    if _embedding_model is None:
+        with _model_lock:
+            if _embedding_model is None:
+                import torch
+                device = "cuda" if torch.cuda.is_available() else "cpu"
+                _embedding_model = SentenceTransformerEmbeddings(MODEL_EMBEDDING, device=device)
+    return _embedding_model
+
+
+class LazyEmbeddings(Embeddings):
+    """Chroma chỉ gọi tới đây khi add_documents / similarity_search.
+    db.get() và db.delete() không cần embedding nên không kích hoạt load model."""
+
+    def embed_documents(self, texts: List[str]) -> List[List[float]]:
+        return get_embedding_model().embed_documents(texts)
+
+    def embed_query(self, text: str) -> List[float]:
+        return get_embedding_model().embed_query(text)
+
+
+# KẾT NỐI DB (chưa load model)
 try:
-    import torch
-    _device         = "cuda" if torch.cuda.is_available() else "cpu"
-    embedding_model = SentenceTransformerEmbeddings(MODEL_EMBEDDING, device=_device)
-    db              = Chroma(persist_directory=DB_PATH, embedding_function=embedding_model)
-    print(f"✅ Kết nối ChromaDB thành công! ({DB_PATH})")
+    db = Chroma(persist_directory=DB_PATH, embedding_function=LazyEmbeddings())
+    print(f"✅ Kết nối ChromaDB thành công! ({DB_PATH}) - model embedding sẽ load khi dùng lần đầu")
 except Exception as e:
     print(f"❌ Lỗi kết nối DB: {e}")
     if __name__ == "__main__":
         exit()
-
-# Chỉ load Reranker khi được bật (tắt rerank => tiết kiệm RAM và thời gian khởi động)
-if ENABLE_RERANK:
-    try:
-        reranker = CrossEncoder(MODEL_RERANKER, device="cpu", max_length=512)
-        print(f"✅ Reranker loaded ({MODEL_RERANKER})")
-    except Exception as e:
-        reranker = None
-        print(f"⚠ Không load được Reranker: {e}")
-else:
-    reranker = None
-    print("⏭ ENABLE_RERANK=false → bỏ qua Reranker, lấy top theo similarity")
-
-# Trạng thái rerank thực tế (bật và load thành công)
-USE_RERANK = ENABLE_RERANK and reranker is not None
 
 client = OpenAI(api_key=DEEPSEEK_API_KEY, base_url=DEEPSEEK_API_URL)
 
@@ -142,21 +152,14 @@ def enhance_query(original_query):
     return f"{original_query} {' '.join(extra)}" if extra else original_query
 
 
-# RETRIEVAL: KEY-GROUP → FULL DOC → RERANK
-def _truncate_for_rerank(text: str) -> str:
-    """Cắt tạm để rerank nhanh hơn, không thay đổi nội dung gốc."""
-    if len(text) <= MAX_RERANK_CHARS:
-        return text
-    return text[:MAX_RERANK_CHARS].rsplit(' ', 1)[0] + " ... [cắt ngắn cho rerank]"
-
-
+# RETRIEVAL: KEY-GROUP → FULL DOC (không rerank)
 def _fetch_full_doc(key: str) -> dict | None:
     """
     Lấy tất cả chunk có cùng KEY, ghép lại theo chunk_order.
     Trả về dict: {key, content, source, section, chunk_count}
 
     Cache Redis: full-doc đã ghép theo KEY → TTL = CACHE_TTL_QUERY (1h).
-    Khi admin upload tài liệu mới → gọi invalidate_doc_cache(key) từ admin.py.
+    Khi admin upload tài liệu mới → invalidate_doc_cache(key) được gọi từ build_db / main.py.
     """
     # ── Thử cache trước ──────────────────────────────────────────
     try:
@@ -201,17 +204,14 @@ def _fetch_full_doc(key: str) -> dict | None:
 
 def _retrieve_and_rerank(query: str) -> list[dict]:
     """
-    1. similarity_search → top SIMILARITY_TOP_K chunks
+    1. similarity_search → top SIMILARITY_TOP_K chunks   (lần đầu sẽ load embedding model)
     2. Group theo KEY    → full document
-    3. CrossEncoder rerank trên full doc (nếu ENABLE_RERANK=true)
-       hoặc lấy theo thứ tự similarity (nếu false)
-    4. Trả về top RERANK_TOP_K docs
+    3. Lấy top RERANK_TOP_K theo thứ tự similarity (rerank đã tắt hẳn)
 
-    Cache Redis: cùng query (sau clean+enhance) → bỏ qua Chroma + CrossEncoder hoàn toàn.
-    TTL = CACHE_TTL_QUERY (1h).
-    Cache key có tiền tố riêng khi tắt rerank để 2 chế độ không dùng lẫn kết quả của nhau.
+    Cache Redis: cùng query (sau clean+enhance) → bỏ qua Chroma hoàn toàn. TTL = CACHE_TTL_QUERY (1h).
+    Giữ tiền tố "[norerank]" để cache cũ/mới không lẫn nhau.
     """
-    cache_key = query if USE_RERANK else f"[norerank]{query}"
+    cache_key = f"[norerank]{query}"
 
     # ── Thử cache query trước ────────────────────────────────────
     try:
@@ -223,7 +223,7 @@ def _retrieve_and_rerank(query: str) -> list[dict]:
     except Exception:
         pass  # Redis không khả dụng → chạy retrieval bình thường
 
-    # ── Retrieval + Rerank thật ──────────────────────────────────
+    # ── Retrieval ────────────────────────────────────────────────
     try:
         results      = db.similarity_search_with_score(query, k=SIMILARITY_TOP_K)
         # Giữ thứ tự similarity (gần nhất trước), loại trùng KEY
@@ -244,30 +244,8 @@ def _retrieve_and_rerank(query: str) -> list[dict]:
         if not full_docs:
             return []
 
-        # Rerank trên full document
-        if not USE_RERANK:
-            if ENABLE_RERANK:
-                print("⚠ Reranker không khả dụng → lấy top theo similarity")
-            else:
-                print(f"⏭ Bỏ qua rerank → lấy top {RERANK_TOP_K} theo similarity")
-            final = full_docs[:RERANK_TOP_K]
-        else:
-            rerank_pool  = full_docs[:MAX_RERANK_DOCS]
-            if len(full_docs) > MAX_RERANK_DOCS:
-                print(f"⚡ Giới hạn rerank chỉ {MAX_RERANK_DOCS} documents")
-
-            rerank_pairs = [(query, _truncate_for_rerank(d["content"])) for d in rerank_pool]
-
-            t0           = time.time()
-            scores       = reranker.predict(rerank_pairs, show_progress_bar=False)
-            sorted_docs  = sorted(zip(rerank_pool, scores), key=lambda x: x[1], reverse=True)
-
-            print(f"\n🏆 Top {RERANK_TOP_K} sau Rerank ({round(time.time()-t0, 2)}s):")
-            for i, (doc, score) in enumerate(sorted_docs[:RERANK_TOP_K], 1):
-                print(f"  {i}. rerank={score:.4f} | Key={doc['key']} | Source={doc['source']}")
-            print("====================================\n")
-
-            final = [doc for doc, _ in sorted_docs[:RERANK_TOP_K]]
+        print(f"⏭ Bỏ qua rerank → lấy top {RERANK_TOP_K} theo similarity")
+        final = full_docs[:RERANK_TOP_K]
 
         # ── Lưu cache kết quả query ──────────────────────────────
         try:
@@ -327,7 +305,7 @@ def _build_user_message(context: str, question: str) -> str:
         f"CÂU HỎI: {question}"
     )
 
-#  STREAMING (Flask /api/chat) 
+#  STREAMING (FastAPI /api/chat) 
 def ask_bot_stream_direct(
     user_question: str,
     ma_sv=None,
@@ -360,8 +338,53 @@ def ask_bot_stream_direct(
     print(f"⚡ Xử lý (stream): {round(time.time()-start, 2)}s")
 
 
+async def generate_suggestions(message: str, answer: str, logged_in: bool, config: dict) -> list:
+    if not config.get("enabled", False):
+        return []
+    
+    count = config.get("count", 3)
+    prompt_template = config.get("prompt", "")
+    login_rule = "Lưu ý: Người dùng CHƯA đăng nhập, KHÔNG gợi ý các câu hỏi liên quan đến điểm cá nhân, lịch thi, học phí." if not logged_in else ""
+    
+    prompt = prompt_template.format(
+        message=message, answer=answer, count=count, login_rule=login_rule
+    )
+
+    try:
+        # client là OpenAI client đồng bộ (sync),
+        # dùng asyncio.to_thread để không block event loop của FastAPI
+        def _call_llm():
+            return client.chat.completions.create(
+                model="deepseek-chat",
+                messages=[{"role": "user", "content": prompt}],
+                max_tokens=config.get("max_tokens", 120),
+                temperature=config.get("temperature", 0.7),
+                response_format={"type": "json_object"}
+            )
+
+        response = await asyncio.wait_for(
+            asyncio.to_thread(_call_llm),
+            timeout=config.get("timeout_seconds", 6)
+        )
+        
+        content = response.choices[0].message.content
+        data = json.loads(content)
+        
+        if isinstance(data, dict) and "suggestions" in data:
+            return data["suggestions"][:count]
+        elif isinstance(data, list):
+            return data[:count]
+        return []
+        
+    except asyncio.TimeoutError:
+        print("⚠ Timeout khi tạo gợi ý")
+        return []
+    except Exception as e:
+        print(f"⚠ Lỗi tạo gợi ý: {e}")
+        return []
+
 if __name__ == "__main__":
     while True:
         q = input("\n💬 Nhập câu hỏi: ")
         if q.lower() in ["exit", "thoat"]: break
-        print(f"\n🤖 MENTOR TRẢ LỜI:\n{ask_bot_stream_direct(q)}")
+        print("\n🤖 MENTOR TRẢ LỜI:\n" + "".join(ask_bot_stream_direct(q)))
