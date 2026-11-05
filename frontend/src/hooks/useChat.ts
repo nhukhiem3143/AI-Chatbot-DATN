@@ -5,7 +5,7 @@ import {
 } from '../services/chatService'
 import { CHAT_MOCK } from '../config'
 import type { ChatMessage, Conversation, Role } from '../types'
-
+import { playSound } from '../utils/sound'
 interface Options {
   role: Role
   /** Mã sinh viên (nếu đã đăng nhập) – gửi kèm cho ai-service */
@@ -89,6 +89,8 @@ export function useChat({ role, studentId, welcome }: Options) {
         title: !isWidget && c.messages.length === 0 ? (clean || names[0]).slice(0, 34) : c.title,
         messages: [...c.messages, msg],
       }))
+      
+      playSound('send') 
 
       // ai-service chỉ nhận văn bản: nếu chỉ có tệp thì báo lại, không gọi API
       if (!clean) {
@@ -131,6 +133,7 @@ export function useChat({ role, studentId, welcome }: Options) {
                 if (!started) {
                   started = true
                   setTyping(false)
+                  playSound('receive')
                 }
                 upsert(acc)
               },

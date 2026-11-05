@@ -1,13 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
-import { Bot, MessageCircle, Minus } from 'lucide-react'
+import { Minus, Volume2, VolumeX } from 'lucide-react'
 import { useChat } from '../../hooks/useChat'
 import { CHAT_EVENTS } from '../../config'
 import { useAuth } from '../../context/AuthContext'
+import { isSoundOn, setSoundOn } from '../../utils/sound'
 import type { Role } from '../../types'
 import MessageBubble from './MessageBubble'
 import TypingIndicator from './TypingIndicator'
 import ChatInput from './ChatInput'
+import BotAvatar from './BotAvatar'
 import './Chat.css'
+
+/* Ảnh icon cho nút chat nổi — thả file vào src/assets/icons/chat-icon.* */
+const fabIcons = import.meta.glob<{ default: string }>(
+  '../../assets/icons/chat-icon.{svg,png,jpg,jpeg,webp,gif}',
+  { eager: true },
+)
+const fabIconUrl = Object.values(fabIcons)[0]?.default
 
 interface Props {
   role: Role
@@ -32,6 +41,7 @@ const WELCOME: Record<Role, string> = {
 export default function ChatWidget({ role, defaultOpen = false }: Props) {
   const [open, setOpen] = useState(defaultOpen)
   const [unread, setUnread] = useState(!defaultOpen)
+  const [sound, setSound] = useState(isSoundOn())
   const { user } = useAuth()
   const chat = useChat({ role, studentId: user?.studentId, welcome: WELCOME[role] })
   const bodyRef = useRef<HTMLDivElement>(null)
@@ -42,7 +52,6 @@ export default function ChatWidget({ role, defaultOpen = false }: Props) {
     bodyRef.current?.scrollTo({ top: bodyRef.current.scrollHeight, behavior: 'smooth' })
   }, [chat.messages, chat.typing, open])
 
-  // Cho phép các trang khác mở khung chat / gửi sẵn một câu hỏi
   useEffect(() => {
     const onOpen = () => { setOpen(true); setUnread(false) }
     const onAsk = (e: Event) => {
@@ -62,14 +71,22 @@ export default function ChatWidget({ role, defaultOpen = false }: Props) {
 
   return (
     <>
+      {/* 1. Khung chat lớn (chỉ hiện khi open = true) */}
       {open && (
         <section className="widget" aria-label="Trợ lý ảo">
           <header className="widget-head">
-            <span className="widget-avatar"><Bot size={20} /><i className="online" /></span>
+            <span className="widget-avatar"><BotAvatar size={20} /><i className="online" /></span>
             <div>
               <b>{role === 'guest' ? 'Trợ lý tuyển sinh' : 'Trợ lý TNUT'}</b>
               <small>Trực tuyến · phản hồi trong vài giây</small>
             </div>
+            <button
+              className="widget-min"
+              onClick={() => { const v = !sound; setSound(v); setSoundOn(v) }}
+              aria-label={sound ? 'Tắt tiếng' : 'Bật tiếng'}
+            >
+              {sound ? <Volume2 size={16} /> : <VolumeX size={16} />}
+            </button>
             <button className="widget-min" onClick={() => setOpen(false)} aria-label="Thu nhỏ"><Minus size={18} /></button>
           </header>
 
@@ -82,7 +99,7 @@ export default function ChatWidget({ role, defaultOpen = false }: Props) {
                 canEscalate={role !== 'guest'}
                 onRate={chat.rate}
                 onEscalate={chat.escalate}
-                onSuggest={chat.send} // <-- ĐÃ THÊM DÒNG NÀY
+                onSuggest={chat.send}
               />
             ))}
             {chat.typing && <TypingIndicator compact />}
@@ -103,15 +120,21 @@ export default function ChatWidget({ role, defaultOpen = false }: Props) {
         </section>
       )}
 
+      {/* 2. Nút FAB & Bong bóng chat (chỉ hiện khi open = false) */}
       {!open && (
-        <button
-          className="widget-fab"
-          onClick={() => { setOpen(true); setUnread(false) }}
-          aria-label="Mở trợ lý chat"
-        >
-          <MessageCircle size={26} />
-          {unread && <i className="widget-badge" />}
-        </button>
+        <div className="widget-fab-wrap">
+          <div className="widget-greeting">
+            👋 <b>Xin chào!</b>
+          </div>
+          <button
+            className="widget-fab"
+            onClick={() => { setOpen(true); setUnread(false) }}
+            aria-label="Mở trợ lý chat"
+          >
+            {fabIconUrl ? <img src={fabIconUrl} alt="" className="widget-fab-img" /> : <BotAvatar size={28} />}
+            {unread && <i className="widget-badge" />}
+          </button>
+        </div>
       )}
     </>
   )

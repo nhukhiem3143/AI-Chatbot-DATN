@@ -9,6 +9,10 @@ export const SITE = {
   hours: 'Thứ 2 – Thứ 6 · 7:30 – 17:00',
 }
 
+// Cấu hình âm thanh chat. Nếu muốn tắt âm, đặt CHAT_SOUND = false
+export const CHAT_SOUND = true
+export const CHAT_SOUND_VOLUME = 0.6
+
 /** Mã sự kiện để các trang điều khiển ChatWidget từ bên ngoài. */
 export const CHAT_EVENTS = {
   open: 'tnut:open-chat',

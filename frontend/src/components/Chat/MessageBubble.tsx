@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Bot, Check, Copy, FileText, Headset, Lightbulb, ThumbsDown, ThumbsUp, UserRound } from 'lucide-react'
+import { Check, Copy, FileText, Headset, Lightbulb, ThumbsDown, ThumbsUp } from 'lucide-react'
 import type { ChatMessage } from '../../types'
 import DataCard from './DataCards'
 import Markdown from './Markdown'
+import BotAvatar from './BotAvatar'
 
 interface Props {
   msg: ChatMessage
@@ -15,12 +16,16 @@ interface Props {
   onSuggest: (text: string) => void
 }
 
+/* Ảnh user: thả file vào src/assets/icons/user.png (hoặc .svg) — tự động dùng */
+const userIcons = import.meta.glob<{ default: string }>(
+  '../../assets/icons/student.{svg,png,jpg,jpeg,webp,gif}',
+  { eager: true },
+)
+const userIconUrl = Object.values(userIcons)[0]?.default
+
 /* ---------------------------------------------------------
  * Tách câu trả lời thành: đoạn markdown thường + hộp "Lưu ý" / "Mẹo".
  * Chỉ thay đổi cách HIỂN THỊ, không đổi nội dung msg.text.
- *  - Đoạn bắt đầu bằng ⚠️  -> hộp vàng "Lưu ý quan trọng"
- *  - Đoạn bắt đầu bằng 💡  -> hộp xanh "Mẹo nhỏ"
- *  - Dòng danh sách bắt đầu bằng ✅ -> bỏ emoji (CSS tự vẽ dấu tick)
  * --------------------------------------------------------- */
 type Kind = 'md' | 'warn' | 'tip'
 interface Part { kind: Kind; text: string }
@@ -97,7 +102,11 @@ export default function MessageBubble({ msg, compact, canEscalate = true, userIn
           {msg.text && <div className="bubble bubble-plain">{msg.text}</div>}
           <span className="msg-time">{msg.time}</span>
         </div>
-        {!compact && <span className="msg-avatar msg-avatar-user">{userInitial}</span>}
+        {!compact && (
+          <span className="msg-avatar msg-avatar-user">
+            {userIconUrl ? <img src={userIconUrl} alt="" /> : userInitial}
+          </span>
+        )}
       </div>
     )
   }
@@ -107,13 +116,12 @@ export default function MessageBubble({ msg, compact, canEscalate = true, userIn
   return (
     <div className={`msg msg-bot ${isAdvisor ? 'msg-advisor' : ''}`}>
       <span className={`msg-avatar ${isAdvisor ? 'msg-avatar-advisor' : 'msg-avatar-bot'}`}>
-        {isAdvisor ? <UserRound size={compact ? 14 : 18} /> : <Bot size={compact ? 14 : 18} />}
+        <BotAvatar variant={isAdvisor ? 'advisor' : 'bot'} size={compact ? 14 : 18} />
       </span>
 
       <div className="msg-body">
         <div className="msg-name">{isAdvisor ? 'Cố vấn học tập' : 'Trợ lý TNUT'}</div>
 
-        {/* Khung bong bóng chat */}
         <div className={`bubble ${msg.error ? 'bubble-error' : ''}`}>
           {parts.length === 0 ? (
             <Markdown text={msg.text} />
@@ -150,7 +158,6 @@ export default function MessageBubble({ msg, compact, canEscalate = true, userIn
             </div>
           )}
 
-          {/* --- HIỂN THỊ CÁC NÚT GỢI Ý --- */}
           {msg.suggestions && msg.suggestions.length > 0 && (
             <div className="suggest-chips">
               {msg.suggestions.map((s) => (
@@ -160,7 +167,6 @@ export default function MessageBubble({ msg, compact, canEscalate = true, userIn
               ))}
             </div>
           )}
-          {/* ----------------------------------------------- */}
         </div>
 
         {!isAdvisor && (

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { BookOpenCheck, CalendarClock, GraduationCap, History, Plus, Sparkles } from 'lucide-react'
+import { BookOpenCheck, CalendarClock, GraduationCap, History, Plus, Sparkles, Volume2, VolumeX } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useChat } from '../../hooks/useChat'
+import { isSoundOn, setSoundOn } from '../../utils/sound'
 import MessageBubble from '../../components/Chat/MessageBubble'
 import TypingIndicator from '../../components/Chat/TypingIndicator'
 import ChatInput from '../../components/Chat/ChatInput'
@@ -20,6 +21,7 @@ export default function ChatPage({ testMode = false }: { testMode?: boolean }) {
   const role = user?.role ?? 'guest'
   const chat = useChat({ role, studentId: user?.studentId })
   const [showHistory, setShowHistory] = useState(false)
+  const [sound, setSound] = useState(isSoundOn())
   const endRef = useRef<HTMLDivElement>(null)
 
   const firstName = user?.name.split(' ').slice(-1)[0] ?? 'bạn'
@@ -65,6 +67,14 @@ export default function ChatPage({ testMode = false }: { testMode?: boolean }) {
           </button>
           <b>{testMode ? 'Thử bot' : 'Trợ lý học vụ'}</b>
           <span className="badge badge-green"><i className="live-dot" /> Trực tuyến</span>
+          <button
+            className="btn btn-outline btn-sm"
+            onClick={() => { const v = !sound; setSound(v); setSoundOn(v) }}
+            aria-label={sound ? 'Tắt tiếng' : 'Bật tiếng'}
+            style={{ marginLeft: 'auto' }}
+          >
+            {sound ? <Volume2 size={15} /> : <VolumeX size={15} />}
+          </button>
         </div>
 
         <div className="chat-scroll">
@@ -86,13 +96,13 @@ export default function ChatPage({ testMode = false }: { testMode?: boolean }) {
           ) : (
             <div className="chat-thread">
               {chat.messages.map((m) => (
-                <MessageBubble 
-                  key={m.id} 
-                  msg={m} 
-                  userInitial={initial} 
-                  onRate={chat.rate} 
-                  onEscalate={chat.escalate} 
-                  onSuggest={chat.send} // <--- THÊM DÒNG NÀY VÀO ĐÂY
+                <MessageBubble
+                  key={m.id}
+                  msg={m}
+                  userInitial={initial}
+                  onRate={chat.rate}
+                  onEscalate={chat.escalate}
+                  onSuggest={chat.send}
                 />
               ))}
               {chat.typing && <TypingIndicator />}
