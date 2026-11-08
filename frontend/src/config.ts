@@ -3,9 +3,9 @@ export const SITE = {
   shortName: 'TNUT',
   fullName: 'Trường Đại học Kỹ thuật Công nghiệp',
   program: 'Đào tạo từ xa',
-  address: '[Địa chỉ trường]',
-  hotline: '[Hotline]',
-  email: '[Email liên hệ]',
+  address: 'Nhà A6 – Trường Đại học Kỹ thuật Công nghiệp, số 666 Đường 3-2, P.Tích Lương, TP Thái Nguyên',
+  hotline: '(+84) 2083 847 886',
+  email: 'nhuhkiem361@gmail.com',
   hours: 'Thứ 2 – Thứ 6 · 7:30 – 17:00',
 }
 
@@ -28,4 +28,4 @@ export const CHAT_EVENTS = {
 export const AI_URL: string = (import.meta.env.VITE_AI_URL ?? '').replace(/\/$/, '')
 
 /** true = trả lời giả lập, không gọi ai-service (để demo giao diện khi chưa chạy backend). */
-export const CHAT_MOCK: boolean = import.meta.env.VITE_CHAT_MOCK === 'true'
+// export const CHAT_MOCK: boolean = import.meta.env.VITE_CHAT_MOCK === 'false'

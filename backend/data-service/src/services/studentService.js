@@ -328,9 +328,9 @@ class StudentService {
             const [resultsets] = await pool.execute('CALL sp_phan_tich_hoc_luc(?)', [maSV]);
 
             return {
-                warning:    resultsets[0]?.[0] || null,
+                warning: resultsets[0]?.[0] || null,
                 weakCourses: resultsets[1] || [],
-                graduation:  resultsets[2]?.[0] || null
+                graduation: resultsets[2]?.[0] || null
             };
         } catch (error) {
             console.error('Error in analyzeAcademicPerformance:', error);

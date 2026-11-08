@@ -6,10 +6,9 @@ import type {
   DocItem,
   StudentGrade,
   Ticket,
-  BotConfigData, // <-- Sửa ở đây
+  BotConfigData,
 } from '../types'
-import { ApiError, apiClient, sleep, withFallback } from './apiClient'
-import { dashboardData, gradesData, ticketsData } from './mockData'
+import { ApiError, apiClient } from './apiClient'
 
 /* ---------- Chuẩn hóa kết quả thao tác tài liệu ---------- */
 const VALID: DocActionStatus[] = ['created', 'reindexed', 'unchanged', 'deleted', 'failed']
@@ -66,14 +65,8 @@ async function runDocAction(fn: () => Promise<unknown>, filename?: string): Prom
 }
 
 export const adminService = {
-  getDashboard: () =>
-    withFallback<DashboardData>(
-      () => apiClient.get<DashboardData>('/admin/dashboard'),
-      async () => {
-        await sleep(350)
-        return dashboardData
-      },
-    ),
+  /* ---------- Dashboard ---------- */
+  getDashboard: () => apiClient.get<DashboardData>('/admin/dashboard'),
 
   /* ---------- Tài liệu RAG ---------- */
   listDocs: () => apiClient.get<DocItem[]>('/admin/documents'),
@@ -95,33 +88,16 @@ export const adminService = {
     runDocAction(() => apiClient.delete<DocActionResult>(`/admin/documents/${encodeURIComponent(id)}`), id),
 
   /* ---------- Điểm ---------- */
-  listGrades: () =>
-    withFallback<StudentGrade[]>(
-      () => apiClient.get<StudentGrade[]>('/admin/grades'),
-      async () => {
-        await sleep(250)
-        return gradesData
-      },
-    ),
+  listGrades: () => apiClient.get<StudentGrade[]>('/admin/grades'),
 
   updateGrade: (id: string, score: number) =>
-    withFallback<void>(
-      () => apiClient.put<void>(`/admin/grades/${id}`, { score }),
-      () => undefined,
-    ),
+    apiClient.put<void>(`/admin/grades/${id}`, { score }),
 
   /* ---------- Cố vấn ---------- */
-  listTickets: () =>
-    withFallback<Ticket[]>(
-      () => apiClient.get<Ticket[]>('/advisor/tickets'),
-      async () => {
-        await sleep(200)
-        return ticketsData
-      },
-    ),
+  listTickets: () => apiClient.get<Ticket[]>('/advisor/tickets'),
 
   /* ---------- Cấu hình Bot ---------- */
   getBotConfig: () => apiClient.get<BotConfigData>('/admin/bot/config'),
-  updateBotConfig: (config: BotConfigData) => 
+  updateBotConfig: (config: BotConfigData) =>
     apiClient.post<{ success: boolean; message: string }>('/admin/bot/config', config),
 }

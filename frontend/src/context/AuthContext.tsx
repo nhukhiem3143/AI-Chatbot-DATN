@@ -1,23 +1,47 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 import type { User, UserRole } from '../types'
-import { apiClient, sleep, withFallback } from '../services/apiClient'
-import { DEMO_ACCOUNTS } from './demoAccounts'
-
-interface RegisterInput {
-  name: string
-  studentId: string
-  email: string
-  password: string
-}
+import { apiClient, ApiError } from '../services/apiClient'
 
 interface AuthCtx {
   user: User | null
-  login: (username: string, password: string) => Promise<User>
-  register: (input: RegisterInput) => Promise<User>
+  login: (identifier: string, password: string) => Promise<User>
   logout: () => void
 }
 
 const STORAGE_KEY = 'tnut_user'
+const TOKEN_KEY = 'tnut_token'
+
+// Thêm hàm decode JWT để lấy role khi backend không trả trong body
+function decodeJwtPayload(token: string): Record<string, unknown> | null {
+  try {
+    const part = token.split('.')[1]
+    if (!part) return null
+    const b64 = part.replace(/-/g, '+').replace(/_/g, '/')
+    const json = decodeURIComponent(
+      atob(b64)
+        .split('')
+        .map((c) => '%' + c.charCodeAt(0).toString(16).padStart(2, '0'))
+        .join(''),
+    )
+    return JSON.parse(json) as Record<string, unknown>
+  } catch {
+    return null
+  }
+}
+
+// Map các biến thể role backend trả về
+const ROLE_MAP: Record<string, UserRole> = {
+  student: 'student',
+  sinhvien: 'student',
+  'sinh viên': 'student',
+  sv: 'student',
+  advisor: 'advisor',
+  covan: 'advisor',
+  'cố vấn': 'advisor',
+  admin: 'admin',
+  quantri: 'admin',
+  'quản trị': 'admin',
+}
 
 function loadUser(): User | null {
   try {
@@ -32,13 +56,13 @@ function persist(user: User | null, token?: string) {
   try {
     if (user) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(user))
-      if (token) localStorage.setItem('tnut_token', token)
+      if (token) localStorage.setItem(TOKEN_KEY, token)
     } else {
       localStorage.removeItem(STORAGE_KEY)
-      localStorage.removeItem('tnut_token')
+      localStorage.removeItem(TOKEN_KEY)
     }
   } catch {
-    /* bỏ qua nếu trình duyệt chặn storage */
+    /* ignore */
   }
 }
 
@@ -47,35 +71,72 @@ const Ctx = createContext<AuthCtx | null>(null)
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(loadUser)
 
-  const login = useCallback(async (username: string, password: string) => {
-    const res = await withFallback<{ token: string; user: User }>(
-      () => apiClient.post('/auth/login', { username, password }),
-      async () => {
-        await sleep(500)
-        const acc = DEMO_ACCOUNTS[username.trim().toLowerCase()]
-        if (!acc || acc.password !== password) throw new Error('Sai tên đăng nhập hoặc mật khẩu')
-        return { token: 'demo-token', user: acc.user }
-      },
-    )
-    persist(res.user, res.token)
-    setUser(res.user)
-    return res.user
-  }, [])
+  const login = useCallback(async (identifier: string, password: string) => {
+    const isStudent = /^(HN|SG)/i.test(identifier.trim())
 
-  const register = useCallback(async (input: RegisterInput) => {
-    const res = await withFallback<{ token: string; user: User }>(
-      () => apiClient.post('/auth/register', input),
-      async () => {
-        await sleep(600)
-        return {
-          token: 'demo-token',
-          user: { id: `u${Date.now()}`, name: input.name, email: input.email, role: 'student' as UserRole, studentId: input.studentId },
-        }
-      },
-    )
-    persist(res.user, res.token)
-    setUser(res.user)
-    return res.user
+    type LoginRes = {
+      success: boolean
+      message?: string
+      role?: string
+      ma_sv?: string
+      username?: string
+      ho_ten?: string
+      token?: string
+    }
+
+    try {
+      const data: LoginRes = isStudent
+        ? await apiClient.post('/auth/student/login', {
+            ma_sv: identifier.trim(),
+            password,
+          })
+        : await apiClient.post('/auth/login', {
+            username: identifier.trim(),
+            password,
+          })
+
+      if (!data.success) {
+        throw new Error(data.message || 'Tài khoản hoặc mật khẩu không đúng')
+      }
+
+      // 1. Ưu tiên role trong body
+      let rawRole = (data.role ?? '').toString().trim().toLowerCase()
+
+      // 2. Nếu body không có role -> Decode từ JWT
+      if (!rawRole && data.token) {
+        const payload = decodeJwtPayload(data.token)
+        rawRole = String(payload?.role ?? '').toString().trim().toLowerCase()
+      }
+
+      // 3. Map sang UserRole; nếu vẫn không khớp -> fallback theo endpoint
+      const userRole: UserRole = ROLE_MAP[rawRole] ?? (isStudent ? 'student' : 'admin')
+      
+      if (!ROLE_MAP[rawRole]) {
+        console.warn('[auth] Không nhận diện được role, fallback theo endpoint:', {
+          fromBody: data.role,
+          decodedFromJwt: rawRole,
+          fallbackUsed: isStudent ? 'student' : 'admin',
+        })
+      }
+
+      const loggedUser: User = {
+        id: data.ma_sv || data.username || 'unknown',
+        studentId: data.ma_sv || undefined,
+        name: data.ho_ten || data.username || 'Người dùng',
+        email: '',
+        role: userRole,
+      }
+
+      persist(loggedUser, data.token)
+      setUser(loggedUser)
+      return loggedUser
+    } catch (error: unknown) {
+      if (error instanceof ApiError) {
+        const b = error.body as { message?: string; detail?: string } | undefined
+        throw new Error(b?.message || b?.detail || error.message)
+      }
+      throw error instanceof Error ? error : new Error('Không thể kết nối đến máy chủ')
+    }
   }, [])
 
   const logout = useCallback(() => {
@@ -83,7 +144,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null)
   }, [])
 
-  const value = useMemo(() => ({ user, login, register, logout }), [user, login, register, logout])
+  const value = useMemo(() => ({ user, login, logout }), [user, login, logout])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 

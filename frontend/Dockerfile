@@ -4,11 +4,8 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY . .
-# Các biến VITE_* được "đóng cứng" vào bundle lúc build
 ARG VITE_AI_URL=
-ARG VITE_CHAT_MOCK=false
-ARG VITE_USE_MOCK=true
-ENV VITE_AI_URL=$VITE_AI_URL VITE_CHAT_MOCK=$VITE_CHAT_MOCK VITE_USE_MOCK=$VITE_USE_MOCK
+ENV VITE_AI_URL=$VITE_AI_URL
 RUN npm run build
 
 # ---------- Serve ----------

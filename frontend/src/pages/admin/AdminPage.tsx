@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
-import { Eye, FileText, Layers, RefreshCw, Search, Trash2, UploadCloud } from 'lucide-react'
+import { Eye, FileText, Layers, RefreshCw, Search, Trash2 } from 'lucide-react'
 import { useDocs } from '../../hooks/useAdmin'
 import FileUploader from '../bot/FileUploader'
 import ChartCard from '../../components/Charts/ChartCard'
@@ -86,9 +86,6 @@ export default function AdminPage() {
           <h1>Quản lý tài liệu cho bot</h1>
           <p>Tải quy chế, thông báo, hướng dẫn để bot học và trích dẫn nguồn</p>
         </div>
-        <FileUploader onFiles={(f) => void handleUpload(f)} accept={ACCEPT}>
-          <span className="btn btn-primary"><UploadCloud size={16} /> Tải tài liệu lên</span>
-        </FileUploader>
       </div>
 
       <div className="grid grid-docs">

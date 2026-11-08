@@ -15,3 +15,11 @@ export const DEMO_ACCOUNTS: Record<string, { password: string; user: User }> = {
     user: { id: 'u3', name: 'Quản trị viên', email: 'admin@demo.local', role: 'admin' },
   },
 }
+
+/** Mật khẩu mặc định cho các tài khoản demo. 
+Nhập HN231510604001 / duong@123 -> Vào đúng giao diện Sinh viên.
+
+Nhập covan_dhg / covan@123 -> Vào đúng giao diện Cố vấn.
+
+Nhập admin / admin@123 -> Vào đúng giao diện Admin.
+**/

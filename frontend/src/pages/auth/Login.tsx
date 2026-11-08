@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { GraduationCap, Lock, LogIn, ShieldCheck, User } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Eye, EyeOff, GraduationCap } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
-import { DEMO_ACCOUNTS } from '../../context/demoAccounts'
 import { roleHome } from '../../components/Layout/menus'
+// Đặt ảnh vào src/assets/ với đúng tên (hoặc sửa lại đường dẫn bên dưới)
+import campusImg from '../../assets/icons/campus.jpg'
+import logoImg from '../../assets/icons/logo.png'
 import './Auth.css'
 
 export default function Login() {
@@ -11,17 +13,19 @@ export default function Login() {
   const navigate = useNavigate()
   const location = useLocation()
   const from = (location.state as { from?: string } | null)?.from
-  const [username, setUsername] = useState('')
+
+  const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  const submit = async (e?: FormEvent, u = username, p = password) => {
+  const submit = async (e?: FormEvent) => {
     e?.preventDefault()
     setError('')
     setBusy(true)
     try {
-      const user = await login(u, p)
+      const user = await login(identifier, password)
       navigate(from ?? roleHome[user.role], { replace: true })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Đăng nhập thất bại')
@@ -30,53 +34,107 @@ export default function Login() {
     }
   }
 
-  const demo = (key: string) => {
-    setUsername(key)
-    setPassword(DEMO_ACCOUNTS[key].password)
-    void submit(undefined, key, DEMO_ACCOUNTS[key].password)
-  }
-
   return (
-    <div className="auth">
-      <aside className="auth-side">
-        <span className="brand-mark big"><GraduationCap size={28} /></span>
-        <h2>Cổng thông tin &amp; trợ lý học vụ</h2>
-        <p>Tra cứu điểm, lịch thi, học phí và trò chuyện với trợ lý ảo mọi lúc.</p>
-        <ul>
-          <li><ShieldCheck size={16} /> Dữ liệu cá nhân được bảo mật</li>
-          <li><ShieldCheck size={16} /> Cố vấn học tập hỗ trợ trực tiếp</li>
-          <li><ShieldCheck size={16} /> Trả lời kèm trích dẫn quy chế</li>
-        </ul>
-      </aside>
+    <div className="lg">
+      {/* ===== Cột trái: ảnh + giới thiệu ===== */}
+      <aside className="lg-side" style={{ backgroundImage: `url(${campusImg})` }}>
+        <div className="lg-side-overlay" />
 
-      <form className="auth-card" onSubmit={submit}>
-        <h1>Đăng nhập</h1>
-        <p className="muted">Chào mừng trở lại! Vui lòng nhập thông tin tài khoản.</p>
-
-        <label className="field">
-          <span>Tên đăng nhập</span>
-          <div className="field-input"><User size={16} /><input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="VD: sv" autoFocus required /></div>
-        </label>
-        <label className="field">
-          <span>Mật khẩu</span>
-          <div className="field-input"><Lock size={16} /><input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••" required /></div>
-        </label>
-
-        {error && <div className="form-error">{error}</div>}
-
-        <button className="btn btn-grad btn-block" disabled={busy}><LogIn size={16} /> {busy ? 'Đang đăng nhập...' : 'Đăng nhập'}</button>
-
-        <div className="demo-box">
-          <small>Dùng nhanh tài khoản demo (mật khẩu 123456):</small>
+        <div className="lg-brand">
+          <span className="lg-logo">
+            {logoImg ? <img src={logoImg} alt="Logo" /> : <GraduationCap size={22} />}
+          </span>
           <div>
-            <button type="button" className="chip" onClick={() => demo('sv')}>Sinh viên</button>
-            <button type="button" className="chip" onClick={() => demo('covan')}>Cố vấn</button>
-            <button type="button" className="chip" onClick={() => demo('admin')}>Admin</button>
+            <strong>Cố vấn Học tập AI</strong>
+            <small>ETALI • Viện công nghệ giáo dục</small>
+          </div>
+          <span className="lg-brand-divider" />
+          <div className="lg-brand-school">
+            <small>Trường Đại Học Kỹ Thuật Công Nghiệp Thái Nguyên</small>
           </div>
         </div>
 
-        <p className="auth-switch">Chưa có tài khoản? <Link to="/register">Đăng ký</Link></p>
-      </form>
+        <div className="lg-side-content">
+          <span className="lg-pill">TNUT SMART MENTOR</span>
+          <h2>
+            Hệ thống <em>Cố vấn</em>
+            <br />
+            Học tập Thông minh
+          </h2>
+          <p>
+            Giải đáp học vụ, tuyển sinh, học phí và tư vấn học tập cho sinh viên với công nghệ
+            RAG + RASA + LLM tiên tiến.
+          </p>
+          <div className="lg-chips">
+            <span>RAG + LLM</span>
+            <span>Hỗ trợ 24/7</span>
+            <span>Sinh viên TNUT</span>
+          </div>
+        </div>
+      </aside>
+
+      {/* ===== Cột phải: form đăng nhập ===== */}
+      <main className="lg-main">
+        <div className="lg-form-wrap">
+          <Link to="/" className="lg-back">
+            <ArrowLeft size={16} /> Về trang chủ
+          </Link>
+
+          <form className="lg-form" onSubmit={submit}>
+            <div className="lg-eyebrow">
+              <span /> QUẢN TRỊ HỆ THỐNG
+            </div>
+            <h1>Đăng nhập</h1>
+
+            <label className="lg-field">
+              <span>Tên đăng nhập</span>
+              <input
+                value={identifier}
+                onChange={(e) => setIdentifier(e.target.value)}
+                placeholder="Nhập tên đăng nhập"
+                autoComplete="username"
+                autoFocus
+                required
+              />
+            </label>
+
+            <label className="lg-field">
+              <span>Mật khẩu</span>
+              <div className="lg-pass">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Nhập mật khẩu"
+                  autoComplete="current-password"
+                  required
+                />
+                <button
+                  type="button"
+                  className="lg-eye"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  tabIndex={-1}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+            </label>
+
+            {error && <div className="form-error">{error}</div>}
+
+            <button className="lg-submit" disabled={busy}>
+              {busy ? 'Đang xác thực...' : (<>Đăng nhập <ArrowRight size={16} /></>)}
+            </button>
+
+            <p className="lg-note">
+              Hệ thống dành riêng cho quản trị viên ETALI
+              <br />
+              Quên mật khẩu? Vui lòng liên hệ bộ phận CNTT
+            </p>
+          </form>
+        </div>
+      </main>
     </div>
   )
 }

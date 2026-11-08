@@ -1,10 +1,7 @@
 const BASE: string = import.meta.env.VITE_API_URL ?? '/api'
-// Mặc định dùng dữ liệu mẫu; đặt VITE_USE_MOCK=false để gọi API thật
-const FORCE_MOCK: boolean = import.meta.env.VITE_USE_MOCK !== 'false'
 
 export class ApiError extends Error {
   status: number
-  /** Body JSON backend trả về khi lỗi (nếu có), vd {success:false,status:'failed',message:'...'} */
   body?: unknown
   constructor(message: string, status: number, body?: unknown) {
     super(message)
@@ -21,7 +18,15 @@ export function getToken(): string | null {
   }
 }
 
-/** Đọc body JSON một cách an toàn (body rỗng hoặc không phải JSON -> undefined). */
+function clearAuth() {
+  try {
+    localStorage.removeItem('tnut_token')
+    localStorage.removeItem('tnut_user')
+  } catch {
+    /* ignore */
+  }
+}
+
 async function readJson(res: Response): Promise<unknown> {
   try {
     const text = await res.text()
@@ -38,8 +43,24 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
-  const res = await fetch(`${BASE}${path}`, { ...init, headers })
+
+  let res: Response
+  try {
+    res = await fetch(`${BASE}${path}`, { ...init, headers })
+  } catch {
+    // Lỗi mạng / mất kết nối tới BE
+    throw new ApiError('Không thể kết nối đến máy chủ', 0)
+  }
+
   const body = await readJson(res)
+
+  // Token hết hạn / chưa đăng nhập -> đá về /login
+  if (res.status === 401) {
+    clearAuth()
+    if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
+      window.location.href = '/login'
+    }
+  }
 
   if (!res.ok) {
     const b = body as { message?: unknown; detail?: unknown } | undefined
@@ -50,33 +71,25 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
       'Request failed'
     throw new ApiError(msg, res.status, body)
   }
+
   return body as T
 }
 
 export const apiClient = {
   get: <T>(path: string) => request<T>(path),
   post: <T>(path: string, body?: unknown) =>
-    request<T>(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) }),
+    request<T>(path, {
+      method: 'POST',
+      body: body === undefined ? undefined : JSON.stringify(body),
+    }),
   put: <T>(path: string, body?: unknown) =>
-    request<T>(path, { method: 'PUT', body: body === undefined ? undefined : JSON.stringify(body) }),
-  postForm: <T>(path: string, form: FormData) => request<T>(path, { method: 'POST', body: form }),
+    request<T>(path, {
+      method: 'PUT',
+      body: body === undefined ? undefined : JSON.stringify(body),
+    }),
+  postForm: <T>(path: string, form: FormData) =>
+    request<T>(path, { method: 'POST', body: form }),
   delete: <T>(path: string) => request<T>(path, { method: 'DELETE' }),
-}
-
-/**
- * Gọi API thật; nếu backend chưa chạy / lỗi mạng thì rơi về dữ liệu mẫu
- * để giao diện luôn demo được. Đặt VITE_USE_MOCK=true để luôn dùng dữ liệu mẫu.
- */
-export async function withFallback<T>(
-  call: () => Promise<T>,
-  fallback: () => T | Promise<T>,
-): Promise<T> {
-  if (FORCE_MOCK) return fallback()
-  try {
-    return await call()
-  } catch {
-    return fallback()
-  }
 }
 
 export const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))

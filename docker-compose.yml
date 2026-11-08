@@ -158,11 +158,7 @@ services:
       context: ./frontend
       args:
         VITE_AI_URL: ""            # để trống: gọi /api/chat cùng origin, nginx chuyển tới ai-service
-        VITE_CHAT_MOCK: "false"    # true = chat giả lập, không cần backend
-        VITE_USE_MOCK: "true"      # đăng nhập/admin/cố vấn dùng dữ liệu mẫu tới khi có data-service
-    container_name: frontend
     ports: ["${FRONTEND_PORT:-5173}:80"]
-    # Không depends_on ai-service để giao diện lên trước.
     restart: unless-stopped
 
 

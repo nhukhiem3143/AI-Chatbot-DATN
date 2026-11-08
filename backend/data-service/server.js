@@ -1,8 +1,7 @@
 // server.js
 // Main server file
 
-const path = require('path'); 
-// Load environment variables from .env file ở thư mục backend
+const path = require('path');
 require('dotenv').config({ path: path.resolve(__dirname, '.env') });
 
 const express = require('express');
@@ -14,8 +13,9 @@ const PORT = process.env.PORT || 3000;
 
 // Middleware
 app.use(cors());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+// Tăng limit để nhận file upload (nếu cần)
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
 // Logging middleware
 app.use((req, res, next) => {
@@ -23,17 +23,40 @@ app.use((req, res, next) => {
     next();
 });
 
-// chatbot routes
+// API Root - Thông tin hệ thống
+app.get('/', (req, res) => {
+    res.json({
+        success: true,
+        message: 'TNUT Smart Mentor API is running',
+        version: '1.0.0',
+        service: 'Tu Van Hoc Tap API',
+        endpoints: {
+            health: '/health',
+            auth: '/api/auth',
+            chatbot: '/api/chatbot',
+            advisor: '/api/advisor',
+            admin: '/api/admin' // <-- THÊM VÀO MÔ TẢ
+        }
+    });
+});
+
+// ==========================================
+// KHAI BÁO CÁC ROUTES
+// ==========================================
 const chatbotRoutes = require('./src/routes/chatbot');
-app.use('/api/chatbot', chatbotRoutes);
-
-// Auth routes
 const authRoutes = require('./src/routes/auth');
+const advisorRoutes = require('./src/routes/advisor');
+const adminRoutes = require('./src/routes/admin'); // <-- THÊM DÒNG NÀY
+// ==========================================
+// MOUNT ROUTES VÀO APP
+// ==========================================
+app.use('/api/chatbot', chatbotRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/advisor', advisorRoutes);
+app.use('/api/admin', adminRoutes); // <-- THÊM DÒNG NÀY
 
+// Middleware bảo vệ riêng cho admin (nếu cần)
 const { requireAuth } = require('./src/middleware/authMiddleware');
-
-// Áp dụng middleware cho prefix /admin
 app.use('/api/chatbot/admin', requireAuth);
 
 // Health check
@@ -77,6 +100,7 @@ app.listen(PORT, () => {
     console.log("\x1b[32m%s\x1b[0m", `Server running on port ${PORT}`);
     console.log(`Health check: http://localhost:${PORT}/health`);
     console.log(`Chatbot API:  http://localhost:${PORT}/api/chatbot`);
-    console.log(`Environment (Môi trường): ${process.env.NODE_ENV}`);
+    console.log(`Advisor API:  http://localhost:${PORT}/api/advisor`);
+    console.log(`Admin API:    http://localhost:${PORT}/api/admin`); // Thêm log
     console.log('====================================');
 });

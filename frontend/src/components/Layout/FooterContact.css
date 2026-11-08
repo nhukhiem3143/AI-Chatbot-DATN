@@ -1,0 +1,34 @@
+/* Footer: thông tin liên hệ nằm dưới phần giới thiệu (trái), Google Map bên phải */
+.footer .footer-grid.footer-grid-map {
+  /* giới thiệu | Liên kết | Hỗ trợ | Bản đồ (rộng nhất) */
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, .4fr) minmax(0, .4fr) minmax(0, 2fr);
+  gap: 28px;
+  align-items: stretch;
+}
+
+.footer-contact { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+.footer-contact .footer-line { margin: 0; align-items: flex-start; }
+/* Icon không bị co nhỏ khi địa chỉ xuống dòng */
+.footer-contact .footer-line svg { flex-shrink: 0; width: 18px; height: 18px; margin-top: 3px; }
+
+/* Bản đồ cao bằng các cột bên cạnh, iframe nằm tuyệt đối nên không làm footer cao thêm */
+.footer-map {
+  position: relative;
+  min-height: 240px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .14);
+}
+.footer-map iframe {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  border: 0; display: block;
+}
+
+@media (max-width: 1100px) {
+  .footer .footer-grid.footer-grid-map { grid-template-columns: 1fr 1fr; }
+  .footer-map { grid-column: 1 / -1; height: 240px; }
+}
+@media (max-width: 560px) {
+  .footer .footer-grid.footer-grid-map { grid-template-columns: 1fr; }
+}

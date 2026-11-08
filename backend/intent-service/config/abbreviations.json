@@ -1,6 +1,5 @@
 {
   "_comment": "Từ điển viết tắt -> dạng đầy đủ. preprocess.py bỏ qua mọi khóa bắt đầu bằng dấu gạch dưới.",
-
   "tkb": "thời khóa biểu",
   "hp": "học phí",
   "sv": "sinh viên",
@@ -36,7 +35,13 @@
   "cntt": "công nghệ thông tin",
   "tks": "cảm ơn",
   "thx": "cảm ơn",
-
+  "blt": "bài luyện tập",
+  "kttx": "kiểm tra thường xuyên",
+  "kthk": "kiểm tra học kỳ",
+  "kthk1": "kiểm tra học kỳ 1",
+  "kthk2": "kiểm tra học kỳ 2",
+  "kthk3": "kiểm tra học kỳ 3",
+  "kthk4": "kiểm tra học kỳ 4",
   "dtb": "điểm trung bình",
   "đtb": "điểm trung bình",
   "dtbtl": "điểm trung bình tích lũy",
@@ -114,7 +119,6 @@
   "đơn xin": "đơn xin",
   "hồ sơ": "hồ sơ",
   "rút hồ sơ": "rút hồ sơ",
-
   "thpt": "trung học phổ thông",
   "đh": "đại học",
   "dh": "đại học",
@@ -178,7 +182,6 @@
   "đhktcn": "đại học kỹ thuật công nghiệp",
   "ktcn": "kỹ thuật công nghiệp",
   "trường": "trường đại học kỹ thuật công nghiệp",
-
   "ktcn": "kinh tế công nghiệp",
   "kinh tế cn": "kinh tế công nghiệp",
   "industrial economy": "kinh tế công nghiệp",
@@ -186,7 +189,6 @@
   "kế toán dn": "kế toán doanh nghiệp công nghiệp",
   "kế toán": "kế toán doanh nghiệp công nghiệp",
   "ktdncn": "kế toán doanh nghiệp công nghiệp",
-
   "ktxd": "kỹ thuật xây dựng",
   "xây dựng": "kỹ thuật xây dựng",
   "civil engineering": "kỹ thuật xây dựng",
@@ -194,7 +196,6 @@
   "xd dân dụng": "xây dựng dân dụng và công nghiệp",
   "xddvcn": "xây dựng dân dụng và công nghiệp",
   "xây dựng dd&cn": "xây dựng dân dụng và công nghiệp",
-
   "nna": "ngôn ngữ anh",
   "tiếng anh": "ngôn ngữ anh",
   "english language": "ngôn ngữ anh",
@@ -202,12 +203,10 @@
   "ta khkt": "tiếng anh khoa học kỹ thuật và công nghệ",
   "tiếng anh khkt": "tiếng anh khoa học kỹ thuật và công nghệ",
   "takhen": "tiếng anh khoa học kỹ thuật và công nghệ",
-
   "qlcn": "quản lý công nghiệp",
   "quản lý cn": "quản lý công nghiệp",
   "industrial management": "quản lý công nghiệp",
   "7510601": "quản lý công nghiệp",
-
   "liên thông đh": "liên thông đại học",
   "liên thông cđ": "liên thông cao đẳng",
   "liên thông từ tc": "liên thông từ trung cấp",

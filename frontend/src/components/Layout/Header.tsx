@@ -100,7 +100,6 @@ export default function Header({ variant, onMenuClick }: Props) {
           </>
         ) : (
           <>
-            <Link to="/register" className="btn btn-ghost header-register">Đăng ký</Link>
             <Link to="/login" className="btn btn-primary">Đăng nhập</Link>
           </>
         )}
