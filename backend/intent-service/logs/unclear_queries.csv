@@ -21,3 +21,6 @@
 2026-11-08T06:41:07,Học lại quá 5% bị giảm hạng ra sao?,rag_quy_che_dao_tao,0.2119,mo_ho,0.1649,superclass rag conf 0.31 < 0.42,
 2026-11-08T06:41:21,tôi đẹp ko,mo_ho,0.5424,ngoai_pham_vi,0.2595,câu mơ hồ (cần ngữ cảnh),
 2026-11-08T06:55:21,Hướng dẫn quy trình đăng ký học cải thiện,tu_van_hoc_tap,0.5923,rag_quy_che_dao_tao,0.3364,superclass llm_rag conf 0.59 < 0.7,
+2026-11-09T19:21:16,tôi cần học kỹ môn nào thế,tu_van_hoc_tap,0.6952,tra_lich_hoc,0.1022,superclass llm_rag conf 0.70 < 0.7,
+2026-11-09T20:13:38,tôi đói quá làm sao giờ,mo_ho,0.6771,tam_su_buon,0.0968,câu mơ hồ (cần ngữ cảnh),
+2026-11-09T20:13:42,Tra cứu điểm giúp tôi,tra_diem,0.4005,tra_thong_tin_nguoi_khac,0.2804,superclass personal conf 0.45 < 0.55,

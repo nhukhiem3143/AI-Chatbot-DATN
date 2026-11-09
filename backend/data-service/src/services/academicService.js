@@ -26,7 +26,30 @@ class AcademicService {
     async getGPAInfo(maSV) {
         const pool = await getPool();
         const [rows] = await pool.execute(`SELECT * FROM view_gpa_sinh_vien WHERE ma_sv = ? ORDER BY nam_hoc DESC, hoc_ky DESC`, [maSV]);
-        return rows;
+        // Tách thông tin không đổi theo học kỳ (student) khỏi thông tin theo từng học kỳ (semesters)
+        // Dòng đầu tiên = học kỳ mới nhất (ORDER BY ... DESC) nên dùng làm nguồn cho student
+        if (!rows.length) return { student: null, semesters: [] };
+        const r = rows[0];
+        return {
+            student: {
+                ma_sv: r.ma_sv,
+                ho_ten: r.ho_ten,
+                ma_ctdt: r.ma_ctdt,
+                tin_chi_yeu_cau_tot_nghiep: r.tin_chi_yeu_cau_tot_nghiep,
+                dieu_kien_tot_nghiep_gpa: r.dieu_kien_tot_nghiep_gpa,
+                tong_tin_chi_dat: r.tong_tin_chi_dat,
+                phan_tram_hoan_thanh: r.phan_tram_hoan_thanh,
+                xep_loai_hoc_luc: r.xep_loai_hoc_luc,
+                trang_thai_tot_nghiep: r.trang_thai_tot_nghiep
+            },
+            semesters: rows.map(x => ({
+                nam_hoc: x.nam_hoc,
+                hoc_ky: x.hoc_ky,
+                gpa_hoc_ky: x.gpa_hoc_ky,
+                gpa_tich_luy: x.gpa_tich_luy,
+                tong_tin_chi_dang_ky: x.tong_tin_chi_dang_ky
+            }))
+        };
     }
     async getGradeHistory(maSV, hocKy = null) {
         const pool = await getPool();
@@ -109,14 +132,14 @@ class AcademicService {
         return { success: true };
     }
     async getFullStudentInfo(maSV) {
-        const [details, overview, statistics, gpa, progress, debt, grades, reg, curr, warn, weak, grad, avail, latest] = await Promise.all([
+        const [details, overview, statistics, gpa, progress, debt, grades, reg, curr, warn, weak, grad, avail] = await Promise.all([
             this.getStudentDetails(maSV), this.getStudentOverview(maSV), this.getStudyStatistics(maSV),
             this.getGPAInfo(maSV), this.getStudyProgress(maSV), this.getDebtCourses(maSV),
             this.getGradeHistory(maSV), this.getRegistrationHistory(maSV), this.getStandardCurriculum(maSV),
             this.getAcademicWarning(maSV), this.getWeakCourses(maSV), this.getGraduationPrediction(maSV),
-            this.getAvailableCourses(maSV), this.getLatestResults(maSV)
+            this.getAvailableCourses(maSV)
         ]);
-        return { details, overview, statistics, gpa, progress, debt, grades, reg, curr, warn, weak, grad, avail, latest };
+        return { details, overview, statistics, gpa, progress, debt, grades, reg, curr, warn, weak, grad, avail };
     }
 }
 module.exports = new AcademicService();

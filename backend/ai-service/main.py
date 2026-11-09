@@ -1,28 +1,5 @@
 """
 API của ai-service.
-
-Luồng:
-  data-service  ->  POST /api/chat  ->  intent-service (/route)  ->  nhánh xử lý:
-      rag / llm_rag  -> ai_engine.ask_bot_stream_direct (RAG + LLM, không rerank)
-      llm_fallback   -> gọi thẳng LLM với prompt do intent-service dựng sẵn
-      reply / refuse / ask_login / clarify -> trả câu trả lời cố định từ intent-service
-      sql            -> (chưa làm) trả câu thông báo tạm; sau này gọi student_api
-
-Model embedding (bge-m3) được load LƯỜI: chỉ load khi upload/reindex file đầu tiên
-hoặc khi có câu hỏi chat đầu tiên cần tìm kiếm. Khởi động, xem danh sách, xóa tài liệu
-đều không load model. Reranker bị tắt hẳn.
-
-Quản lý tài liệu RAG (trang Admin) - chỉ nhận file Markdown (.md):
-  GET    /api/admin/documents                 -> danh sách tài liệu thật (theo ChromaDB + thư mục input)
-  POST   /api/admin/documents                 -> upload + index
-  POST   /api/admin/documents/{id}/reindex    -> index lại
-  DELETE /api/admin/documents/{id}            -> xóa file + xóa các đoạn trong ChromaDB
-
-Các API upload / reindex / delete trả JSON thống nhất:
-  {"success": bool, "status": "created|reindexed|unchanged|deleted|failed",
-   "message": str, "filename"?: str, "chunks"?: int, "error"?: str, "item"?: DocItem}
-Mọi lỗi (kể cả HTTPException, lỗi validate, lỗi không lường trước) cũng trả cùng dạng này
-với success=false, status="failed".
 """
 import json
 import os
@@ -38,10 +15,18 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
-
+from services.cache import get_cached_sql, set_cached_sql, ENABLE_CACHE_HYBRID
 import ai_engine  # kết nối ChromaDB; model embedding load lười khi cần
 
-# build_db (giữ nguyên, mount từ rag-service - xem docker-compose) chứa hàm nạp tài liệu vào ChromaDB
+# Import cache cho SQL (nếu có)
+try:
+    from services.cache import get_cached_sql, set_cached_sql, ENABLE_CACHE_HYBRID
+except ImportError:
+    # Fallback nếu chưa cài đặt cache
+    def get_cached_sql(key): return None
+    def set_cached_sql(key, value, ttl=300): pass
+    ENABLE_CACHE_HYBRID = True
+# build_db (giữ nguyên, mount từ rag-service)
 try:
     import build_db
 except Exception as _e:
@@ -52,27 +37,20 @@ INTENT_SERVICE_URL = os.getenv("INTENT_SERVICE_URL", "http://localhost:8001")
 INTENT_TIMEOUT     = float(os.getenv("INTENT_TIMEOUT", "10"))
 HISTORY_TURNS      = int(os.getenv("HISTORY_TURNS", "6"))
 
-# Chưa nối SQL: giữ false. Khi nào làm xong nhánh sql thì bật true để llm_rag dùng student_api.
-ENABLE_STUDENT_API = os.getenv("ENABLE_STUDENT_API", "false").lower() == "true"
-PERSONAL_PLACEHOLDER = os.getenv(
-    "PERSONAL_PLACEHOLDER",
-    "Tính năng tra cứu thông tin cá nhân (điểm, lịch học, học phí...) đang được cập nhật. "
-    "Bạn vui lòng thử lại sau hoặc hỏi mình về quy chế, tuyển sinh nhé.",
-)
+# Đường dẫn Node.js API
+DATA_SERVICE_URL = os.getenv("DATA_SERVICE_URL", "http://data-service:3000/api/chatbot")
 
 # Upload tài liệu
 MAX_UPLOAD_MB   = int(os.getenv("MAX_UPLOAD_MB", "25"))
 DOC_CATEGORIES  = ("Học vụ", "Tuyển sinh", "Tài chính", "Khác")
-ALLOWED_EXT     = (".md",)                 # chỉ nhận Markdown
-META_FILENAME   = ".doc_meta.json"         # lưu phân loại từng file (build_db không lưu category)
-_ingest_lock    = threading.Lock()         # chỉ 1 tiến trình nạp/xóa Chroma tại một thời điểm
-_processing: set = set()                   # tên file đang được index
-_errors: dict    = {}                      # tên file -> lý do lỗi gần nhất
+ALLOWED_EXT     = (".md",)
+META_FILENAME   = ".doc_meta.json"
+_ingest_lock    = threading.Lock()
+_processing: set = set()
+_errors: dict    = {}
 
 app = FastAPI(title="ai-service")
 
-# CORS: chỉ cần khi FE (Vite 5173) gọi thẳng ai-service lúc dev.
-# Khi đã đi qua data-service thì có thể bỏ, hoặc để CORS_ORIGINS rỗng.
 _origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",") if o.strip()]
 if _origins:
     app.add_middleware(
@@ -83,11 +61,9 @@ if _origins:
         expose_headers=["X-Intent", "X-Route", "X-Action"],
     )
 
-
 class Turn(BaseModel):
-    role: str          # "user" | "assistant"
+    role: str
     content: str
-
 
 class ChatRequest(BaseModel):
     message: str
@@ -101,8 +77,6 @@ class SuggestRequest(BaseModel):
     history: List[Turn] = []
     logged_in: bool = False
 
-
-# ---------------------------------------------------------------- kết quả / lỗi thống nhất
 def _result(success: bool, status: str, message: str, name: Optional[str] = None,
             http: int = 200, **extra) -> JSONResponse:
     body = {"success": success, "status": status, "message": message}
@@ -111,28 +85,18 @@ def _result(success: bool, status: str, message: str, name: Optional[str] = None
     body.update({k: v for k, v in extra.items() if v is not None})
     return JSONResponse(status_code=http, content=body)
 
-
 @app.exception_handler(StarletteHTTPException)
 async def _http_exc_handler(request, exc: StarletteHTTPException):
     msg = exc.detail if isinstance(exc.detail, str) else "Yêu cầu không hợp lệ"
-    return JSONResponse(
-        status_code=exc.status_code,
-        content={"success": False, "status": "failed", "message": msg, "detail": msg},
-    )
-
+    return JSONResponse(status_code=exc.status_code, content={"success": False, "status": "failed", "message": msg, "detail": msg})
 
 @app.exception_handler(RequestValidationError)
 async def _validation_exc_handler(request, exc: RequestValidationError):
     msg = "Dữ liệu gửi lên không hợp lệ (thiếu file hoặc sai định dạng)"
-    return JSONResponse(
-        status_code=422,
-        content={"success": False, "status": "failed", "message": msg, "detail": msg},
-    )
-
+    return JSONResponse(status_code=422, content={"success": False, "status": "failed", "message": msg, "detail": msg})
 
 # ---------------------------------------------------------------- helpers
 def call_intent(text: str, logged_in: bool, history: List[dict]) -> dict:
-    """Gọi intent-service. Lỗi mạng -> coi như 'rag' để bot vẫn trả lời được."""
     try:
         res = requests.post(
             f"{INTENT_SERVICE_URL}/route",
@@ -145,9 +109,8 @@ def call_intent(text: str, logged_in: bool, history: List[dict]) -> dict:
         print(f"⚠ Không gọi được intent-service ({INTENT_SERVICE_URL}): {e} -> dùng RAG mặc định")
         return {"intent": None, "route": "rag", "action": "rag", "reply": None}
 
-
+# lịch sử dụng Redis Cache cho SQL (nếu có)
 def history_to_text(history: List[dict]) -> str:
-    """ai_engine nhận chat_history dạng chuỗi."""
     lines = []
     for t in history[-2 * HISTORY_TURNS:]:
         who = "Sinh viên" if t.get("role") == "user" else "Trợ lý"
@@ -156,7 +119,6 @@ def history_to_text(history: List[dict]) -> str:
 
 
 def stream_llm_messages(messages: list) -> Generator[str, None, None]:
-    """Nhánh llm_fallback: gửi thẳng messages do intent-service dựng sẵn."""
     stream = ai_engine.client.chat.completions.create(
         model="deepseek-chat",
         messages=messages,
@@ -169,51 +131,148 @@ def stream_llm_messages(messages: list) -> Generator[str, None, None]:
         if delta and delta.content:
             yield delta.content
 
+# ==========================================
+# LỚP 1: HÀM LẤY SNAPSHOT NHỎ (CACHE REDIS)
+# ==========================================
+def fetch_snapshot(ma_sv: str) -> Optional[dict]:
+    """Lấy dữ liệu cơ bản của SV, rút gọn ~300-500 token, cache 15 phút"""
+    if not ma_sv:
+        return None
+        
+    cache_key = f"snapshot:{ma_sv}"
+    cached = get_cached_sql(cache_key)
+    if cached is not None:
+        print(f"✅ [Cache HIT] Snapshot của {ma_sv}")
+        return cached
+    
+    try:
+        # Gọi song song 2 API nhóm để lấy dữ liệu cơ bản
+        r_academic = requests.get(f"{DATA_SERVICE_URL}/student/{ma_sv}/academic-group", timeout=5).json().get("data", {})
+        r_profile = requests.get(f"{DATA_SERVICE_URL}/student/{ma_sv}/profile-group", timeout=5).json().get("data", {})
+        
+        overview = r_academic.get("overview") or {}
+        warning = r_academic.get("warning") or {}
+        graduation = r_academic.get("graduation") or {}
+        details = r_profile.get("details") or {}
+
+        snapshot = {
+            "ma_sv": ma_sv,
+            "ho_ten": details.get("ho_ten"),
+            "ma_ctdt": details.get("ma_ctdt"),
+            "gpa_tich_luy": overview.get("gpa_tich_luy"),
+            "gpa_hoc_ky_gan_nhat": overview.get("gpa_hoc_ky_gan_nhat"),
+            "tin_chi_da_dat": overview.get("tin_chi_da_dat"),
+            "tin_chi_con_lai": graduation.get("tin_chi_con_lai"),
+            "xep_loai": overview.get("xep_loai_hoc_luc"),
+            "muc_canh_bao": warning.get("muc_canh_bao"),
+            "tong_mon_no": warning.get("tong_mon_no"),
+            "nam_du_kien_tn": graduation.get("nam_du_kien_tot_nghiep")
+        }
+        
+        # Cache 15 phút
+        set_cached_sql(cache_key, snapshot, ttl=900)
+        return snapshot
+    except Exception as e:
+        print(f"⚠ Lỗi lấy snapshot cho {ma_sv}: {e}")
+        return None
+
+# ==========================================
+# HÀM GỌI SQL TỪ NODE.JS (CÓ CACHE REDIS)
+# ==========================================
+def fetch_student_group_data(ma_sv: str, api_group: str, use_cache: bool = True):
+    """Gọi API nhóm từ Node.js (CÓ CACHE REDIS)"""
+    if not ma_sv or not api_group:
+        return None
+    
+    cache_key = f"sql:{ma_sv}:{api_group}"
+    
+    # 1. Thử lấy từ Redis (nếu bật cache)
+    if use_cache:
+        cached = get_cached_sql(cache_key)
+        if cached is not None:
+            print(f"✅ [Cache HIT] SQL {api_group} của {ma_sv}")
+            return cached
+    
+    # 2. Gọi API Node.js
+    try:
+        url = f"{DATA_SERVICE_URL}/student/{ma_sv}/{api_group}"
+        res = requests.get(url, timeout=5)
+        res.raise_for_status()
+        data = res.json().get("data", None)
+        
+        # 3. Lưu vào Redis
+        if data and use_cache:
+            set_cached_sql(cache_key, data)
+            
+        return data
+    except Exception as e:
+        print(f"⚠ Lỗi lấy dữ liệu nhóm {api_group} của SV {ma_sv}: {e}")
+        return None
 
 def dispatch(route_out: dict, req: ChatRequest, history: List[dict]) -> Generator[str, None, None]:
     action = route_out.get("action")
+    api_group = route_out.get("api_group")
+    ma_sv = req.ma_sv
 
-    # Trả lời cố định do intent-service quyết định
+    # 1. Các câu trả lời cố định
     if action in ("reply", "refuse", "ask_login", "clarify"):
         yield route_out.get("reply") or "Bạn có thể nói rõ hơn được không?"
         return
-
-    # Tra cứu cá nhân bằng SQL: chưa làm
-    if action == "sql":
-        yield PERSONAL_PLACEHOLDER
-        return
-
-    # Không chắc ý -> LLM trả lời / hỏi lại bằng lịch sử hội thoại
+        
+    # 2. Fallback LLM
     if action == "llm_fallback":
         messages = route_out.get("llm_messages")
         if messages:
             yield from stream_llm_messages(messages)
             return
-        # thiếu messages thì rơi xuống RAG bên dưới
 
-    # rag, llm_rag (và mọi trường hợp còn lại): RAG + LLM như cũ
-    ma_sv = req.ma_sv if (ENABLE_STUDENT_API and action == "llm_rag") else None
-    yield from ai_engine.ask_bot_stream_direct(
-        req.message,
-        ma_sv=ma_sv,
-        chat_history=history_to_text(history),
+    # Xác định có nên dùng cache hay không
+    use_cache = ENABLE_CACHE_HYBRID if (api_group and ma_sv) else True
+
+    # 3. LUÔN LẤY SNAPSHOT NẾU ĐÃ LOGIN
+    snapshot_data = fetch_snapshot(ma_sv) if ma_sv else None
+
+    # 4. LUÔN GỌI RAG
+    rag_context = ai_engine.get_rag_context(req.message, use_cache=use_cache)
+    
+    # 5. GỌI SQL (Chỉ lấy full data nếu action là sql hoặc hybrid)
+    sql_data = None
+    if action in ("sql", "hybrid") and api_group and ma_sv:
+        sql_data = fetch_student_group_data(ma_sv, api_group, use_cache=use_cache)
+
+    # In log debug chế độ
+    if sql_data and snapshot_data:
+        print(f"🚀 [CHẾ ĐỘ] HYBRID (RAG + SQL + SNAPSHOT) | API: {api_group} | SV: {ma_sv}")
+    elif snapshot_data:
+        print(f"📚 [CHẾ ĐỘ] RAG + SNAPSHOT (Không gọi full API) | SV: {ma_sv}")
+    else:
+        print(f"📚 [CHẾ ĐỘ] RAG ONLY (Khách vãng lai hoặc Cố vấn)")
+
+    # 6. Gọi LLM (Truyền thêm snapshot_data)
+    yield from ai_engine.ask_bot_hybrid_stream(
+        user_question=req.message,
+        sql_data=sql_data,
+        snapshot_data=snapshot_data,
+        rag_context=rag_context,
+        chat_history=history_to_text(history)
     )
-
 
 # ---------------------------------------------------------------- endpoints
 @app.get("/health")
 def health():
     return {"status": "ok", "intent_service": INTENT_SERVICE_URL}
 
-
 @app.post("/api/chat")
 def chat(req: ChatRequest):
+    # In log câu hỏi gốc của người dùng
+    print(f"💬 [USER RAW] : {req.message}")
+    
     history = [t.model_dump() for t in req.history]
     logged_in = bool(req.logged_in or req.ma_sv)
 
     route_out = call_intent(req.message, logged_in, history)
     print(f"🧭 [INTENT] {route_out.get('intent')} | route={route_out.get('route')} | "
-          f"action={route_out.get('action')} | conf={route_out.get('confidence')}")
+          f"action={route_out.get('action')} | api_group={route_out.get('api_group')}")
 
     headers = {
         "X-Intent": str(route_out.get("intent") or ""),
@@ -226,31 +285,23 @@ def chat(req: ChatRequest):
         headers=headers,
     )
 
-
 @app.post("/api/suggest")
 async def suggest(req: SuggestRequest):
-    # Đọc config suggestions
     config = ai_engine._CONFIG.get("suggestions", {})
-
-    # Gọi hàm sinh gợi ý từ ai_engine
     suggestions = await ai_engine.generate_suggestions(
         message=req.message,
         answer=req.answer,
         logged_in=req.logged_in,
         config=config
     )
-
     return {"suggestions": suggestions}
 
-
-# ================================================================ QUẢN LÝ TÀI LIỆU RAG (ADMIN)
+# QUẢN LÝ TÀI LIỆU RAG (ADMIN)
 def _require_build_db():
     if build_db is None:
-        raise HTTPException(status_code=503, detail="Chức năng tài liệu chưa sẵn sàng (không import được build_db).")
-
+        raise HTTPException(status_code=503, detail="Chức năng tài liệu chưa sẵn sàng.")
 
 def _safe_name(name: str) -> str:
-    """Chỉ lấy tên file, chặn path traversal, chỉ cho phép .md."""
     base = os.path.basename((name or "").replace("\\", "/")).strip()
     if not base or base.startswith("."):
         raise HTTPException(status_code=400, detail="Tên file không hợp lệ")
@@ -258,16 +309,12 @@ def _safe_name(name: str) -> str:
         raise HTTPException(status_code=400, detail="Chỉ hỗ trợ file Markdown (.md)")
     return base
 
-
 def _fmt_size(n: int) -> str:
     kb = n / 1024
     return f"{kb / 1024:.1f} MB" if kb > 1024 else f"{max(1, round(kb))} KB"
 
-
-# --- phân loại lưu ở file JSON cạnh thư mục input (không đụng build_db) ---
 def _meta_path() -> str:
     return os.path.join(build_db.DATA_INPUT, META_FILENAME)
-
 
 def _load_meta() -> dict:
     try:
@@ -276,15 +323,12 @@ def _load_meta() -> dict:
     except Exception:
         return {}
 
-
 def _save_meta(meta: dict) -> None:
     os.makedirs(build_db.DATA_INPUT, exist_ok=True)
     with open(_meta_path(), "w", encoding="utf-8") as f:
         json.dump(meta, f, ensure_ascii=False, indent=2)
 
-
 def _chunk_counts() -> dict:
-    """Số đoạn trong ChromaDB theo tên file nguồn (không cần load model)."""
     res = ai_engine.db.get(include=["metadatas"])
     counts: dict = {}
     for m in (res.get("metadatas") or []):
@@ -292,7 +336,6 @@ def _chunk_counts() -> dict:
         if src:
             counts[src] = counts.get(src, 0) + 1
     return counts
-
 
 def _build_item(name: str, chunks: int, meta: dict) -> dict:
     path = os.path.join(build_db.DATA_INPUT, name)
@@ -329,9 +372,7 @@ def _build_item(name: str, chunks: int, meta: dict) -> dict:
         item["error"] = error
     return item
 
-
 def _purge_doc(name: str) -> None:
-    """Xóa toàn bộ đoạn của file khỏi ChromaDB + cache Redis (không cần load model)."""
     res = ai_engine.db.get(where={"source": name})
     ids = (res or {}).get("ids") or []
     keys = {m.get("Key") for m in (res.get("metadatas") or []) if m and m.get("Key")}
@@ -345,14 +386,10 @@ def _purge_doc(name: str) -> None:
     except Exception as e:
         print(f"⚠ Không xoá được cache Redis: {e}")
 
-
 def _ingest(name: str) -> None:
-    """Gọi build_db để nạp 1 file vào ChromaDB (có ghi lại trạng thái / lỗi)."""
     _processing.add(name)
     _errors.pop(name, None)
     try:
-        # Tham số thứ 3 của process_and_update_file không được dùng bên trong build_db.
-        # ai_engine.db dùng embedding lười nên bge-m3 chỉ load ở lần add_documents đầu tiên.
         ok = build_db.process_and_update_file(name, ai_engine.db, None)
         if not ok:
             _errors[name] = "Index thất bại (file rỗng hoặc lỗi xử lý, xem log ai-service)"
@@ -360,7 +397,6 @@ def _ingest(name: str) -> None:
         _errors[name] = str(e)
     finally:
         _processing.discard(name)
-
 
 @app.get("/api/admin/documents")
 def list_documents():
@@ -378,7 +414,6 @@ def list_documents():
     items = [_build_item(n, counts.get(n, 0), meta) for n in names]
     items.sort(key=lambda d: d["name"].lower())
     return items
-
 
 @app.post("/api/admin/documents")
 def upload_document(file: UploadFile = File(...), category: str = Form("Khác")):
@@ -400,7 +435,6 @@ def upload_document(file: UploadFile = File(...), category: str = Form("Khác"))
     if not text.strip():
         raise HTTPException(status_code=400, detail="File không có nội dung")
 
-    # File chưa có tiêu đề "# " thì gắn KEY theo tên file để RAG gom đoạn theo tài liệu
     if not re.search(r"^# ", text, re.MULTILINE):
         text = f"# KEY: {os.path.splitext(name)[0]}\n\n{text}"
 
@@ -412,13 +446,11 @@ def upload_document(file: UploadFile = File(...), category: str = Form("Khác"))
             old_chunks = _chunk_counts().get(name, 0)
             meta = _load_meta()
 
-            # Không đổi: file đã có, đã index (chunks > 0) và nội dung giống hệt.
-            # newline="" để không làm đổi \r\n khi so sánh.
             if old_chunks > 0 and os.path.exists(path):
                 with open(path, "r", encoding="utf-8", newline="") as f:
                     same = f.read() == text
                 if same:
-                    if meta.get(name) != category:   # chỉ đổi phân loại, không cần index lại
+                    if meta.get(name) != category:
                         meta[name] = category
                         _save_meta(meta)
                     return _result(True, "unchanged", "Nội dung tài liệu không thay đổi", name,
@@ -443,7 +475,6 @@ def upload_document(file: UploadFile = File(...), category: str = Form("Khác"))
         print(f"⚠ Upload '{name}' lỗi: {e}")
         return _result(False, "failed", "Không thể xử lý tài liệu", name, http=500, error=str(e))
 
-
 @app.post("/api/admin/documents/{doc_id}/reindex")
 def reindex_document(doc_id: str):
     _require_build_db()
@@ -453,7 +484,7 @@ def reindex_document(doc_id: str):
 
     try:
         with _ingest_lock:
-            _purge_doc(name)      # xóa đoạn cũ để build_db không bỏ qua vì hash không đổi
+            _purge_doc(name)
             _ingest(name)
             chunks = _chunk_counts().get(name, 0)
             meta = _load_meta()
@@ -469,7 +500,6 @@ def reindex_document(doc_id: str):
     except Exception as e:
         print(f"⚠ Reindex '{name}' lỗi: {e}")
         return _result(False, "failed", "Không thể index lại tài liệu", name, http=500, error=str(e))
-
 
 @app.delete("/api/admin/documents/{doc_id}")
 def delete_document(doc_id: str):
@@ -493,15 +523,8 @@ def delete_document(doc_id: str):
         print(f"⚠ Xóa '{name}' lỗi: {e}")
         return _result(False, "failed", "Không thể xóa tài liệu", name, http=500, error=str(e))
 
-
 # ================================================================ CẤU HÌNH BOT (ADMIN)
-# Đường dẫn tới các file config
-# 1. File bot_config.yml nằm cùng thư mục với main.py (/app/bot_config.yml trong Docker)
 BOT_CONFIG_PATH = os.path.join(os.path.dirname(__file__), "bot_config.yml")
-
-# 2. File settings.json và responses.json nằm trong thư mục intent-config
-# Ưu tiên lấy từ biến môi trường INTENT_CONFIG_DIR (khi chạy Docker), 
-# nếu không có thì dùng đường dẫn tương đối (khi chạy local)
 INTENT_CONFIG_DIR = os.getenv(
     "INTENT_CONFIG_DIR", 
     os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "intent-service", "config"))
@@ -532,7 +555,6 @@ def get_bot_config():
 @app.post("/api/admin/bot/config")
 def update_bot_config(payload: dict):
     try:
-        # 1. Ghi bot_config.yml
         bot_yml = {
             "semantic_map": payload.get("semantic_map", {}),
             "suggestions": payload.get("suggestions", {}),
@@ -541,11 +563,9 @@ def update_bot_config(payload: dict):
         with open(BOT_CONFIG_PATH, 'w', encoding='utf-8') as f:
             yaml.safe_dump(bot_yml, f, allow_unicode=True, sort_keys=False)
 
-        # 2. Ghi settings.json
         with open(SETTINGS_PATH, 'w', encoding='utf-8') as f:
             json.dump(payload.get("settings", {}), f, ensure_ascii=False, indent=2)
 
-        # 3. Ghi responses.json
         with open(RESPONSES_PATH, 'w', encoding='utf-8') as f:
             json.dump(payload.get("responses", {}), f, ensure_ascii=False, indent=2)
 

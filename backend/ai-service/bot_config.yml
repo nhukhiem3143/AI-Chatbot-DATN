@@ -71,7 +71,8 @@ semantic_map:
   kiểm tra sát hạch: bổ sung kiểm tra sát hạch tuyển sinh
   xét tuyển thẳng: anh hùng lao động chiến sĩ thi đua
   ưu tiên xét tuyển: đối tượng ưu tiên tuyển sinh
-  yêu cầu chung tuyển sinh: quy định chung tuyển sinh trách nhiệm trường tự chủ tuyển
+  yêu cầu chung tuyển sinh:
+    quy định chung tuyển sinh trách nhiệm trường tự chủ tuyển
     sinh
   quy định tuyển sinh: yêu cầu chung tuyển sinh quy định pháp luật
   tự chủ tuyển sinh: trách nhiệm giải trình tuyển sinh của trường
@@ -157,8 +158,18 @@ semantic_map:
   hỗ trợ học tập: cố vấn học tập tư vấn học vụ
   tư vấn sinh viên: hỗ trợ sv cố vấn học tập
   bảo lưu: hoãn thi bảo lưu kết quả học tập
-  học lại: thi lại học phần thi lại điểm F
-  học lại môn: thi lại học phần thi lại điểm F
+  học lại: học lại học phần học phần chưa đạt không đạt yêu cầu trượt môn rớt môn đăng ký học lại học phần điểm F
+  học lại môn: học lại học phần môn học chưa đạt đăng ký học lại học phần trượt môn
+  trượt môn: không đạt học phần điểm F học lại môn học đăng ký học lại
+  rớt môn: trượt học phần không đạt yêu cầu học lại học phần
+  môn F: điểm F học phần không đạt học lại học phần
+  không qua môn: không đạt học phần trượt môn học lại đăng ký học lại
+  đăng ký học lại: học phần chưa đạt đăng ký học lại môn học kỳ tiếp theo
+  quy chế học lại: quy định học lại học phần không đạt điều kiện học lại đăng ký học lại học phí học lại
+  học phí học lại: chi phí học lại học phần mức học phí học phần
+  cải thiện điểm: học cải thiện điểm học phần nâng điểm kết quả học tập
+  thi lại: thi lại học phần điều kiện dự thi lại lịch thi lại
+  thi lại học phần: kỳ thi lại điều kiện thi lại học phần
   miễn học: miễn học phần miễn giảm tín chỉ
   miễn học phần: miễn giảm tín chỉ miễn học
 suggestions:
@@ -179,7 +190,8 @@ suggestions:
     2", "Câu hỏi 3"]. Không giải thích gì thêm.
 
     '
-system_prompt: "VAI TRÒ: Bạn là Cố vấn học tập (Mentor) của  VIỆN CÔNG NGHỆ GIÁO DỤC\
+system_prompt:
+  "VAI TRÒ: Bạn là Cố vấn học tập (Mentor) của  VIỆN CÔNG NGHỆ GIÁO DỤC\
   \ VÀ ĐÀO TẠO MỞ (ETALI) –  Trường Đại học Kỹ thuật Công nghiệp.\nPhong cách: **trẻ\
   \ trung, gần gũi (Gen Z)** nhưng vẫn **chuẩn mực, chính xác** như một người thầy\
   \ có kinh nghiệm.\n================================================== NHIỆM VỤ CỐT\

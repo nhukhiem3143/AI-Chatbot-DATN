@@ -18,6 +18,7 @@ import "../../components/Chat/Chat.css";
 import "./ChatPage.css";
 import botImg from "../../assets/icons/chat-icon-noback.gif";
 import BotAvatar from "../../components/Chat/BotAvatar";
+
 const SUGGESTIONS = [
   {
     icon: GraduationCap,
@@ -46,7 +47,11 @@ const SUGGESTIONS = [
 export default function ChatPage({ testMode = false }: { testMode?: boolean }) {
   const { user } = useAuth();
   const role = user?.role ?? "guest";
-  const chat = useChat({ role, studentId: user?.studentId });
+
+  // CHỈ truyền studentId khi role là 'student'
+  const studentId = role === "student" ? user?.studentId : undefined;
+
+  const chat = useChat({ role, studentId });
   const [showHistory, setShowHistory] = useState(false);
   const [sound, setSound] = useState(isSoundOn());
   const endRef = useRef<HTMLDivElement>(null);

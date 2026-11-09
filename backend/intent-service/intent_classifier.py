@@ -124,10 +124,38 @@ class IntentClassifier:
                 best_intent, best_p = intent, p
         return best_intent
 
-    # ---------------------------------------------------------------- định tuyến
+    # đinh tuyến rule-based (ưu tiên chạy trước model để bắt các case Hybrid)
+    def _rule_based_route(self, text: str, logged_in: bool) -> str | None:
+        """Lớp 2: Rule-based routing (ưu tiên chạy trước model để bắt các case Hybrid)"""
+        q = text.lower()
+        personal_signals = [
+            "của em", "của tôi", "của mình", "em có", "tôi có", "em còn", "mình còn",
+            "gpa của", "điểm của", "tín chỉ của", "môn nợ của", "em thuộc diện", 
+            "em có đủ", "em cần", "em muốn", "tôi muốn"
+        ]
+        regulation_signals = [
+            "quy chế", "cảnh báo học vụ", "điều kiện tốt nghiệp", "xét tốt nghiệp",
+            "học lại", "cải thiện", "điều ", "quy định", "bao nhiêu tín", "còn bao lâu"
+        ]
+        
+        has_personal = any(s in q for s in personal_signals)
+        has_regulation = any(s in q for s in regulation_signals)
+
+        if has_personal and has_regulation:
+            return "hybrid"
+        if has_personal:
+            return "personal"
+        if has_regulation:
+            return "rag"
+        
+        # Fallback: Nếu không chắc và đã login -> hybrid (để bot luôn có data)
+        # if logged_in:
+        #     return "hybrid"
+        # return "rag"
+
+        return None
+
     def route(self, text: str, logged_in: bool = False, history: list | None = None) -> dict:
-        """history: danh sách lượt hội thoại gần nhất, ví dụ
-        [{"role": "user", "content": "..."}, {"role": "assistant", "content": "..."}]"""
         p = self.predict(text)
         out = {"text": text, "clean": p["clean"], "intent": p["intent"],
                "confidence": round(p["confidence"], 4), "margin": round(p["margin"], 4),
@@ -135,22 +163,47 @@ class IntentClassifier:
                "super_proba": {k: round(v, 4) for k, v in p.get("super_proba", {}).items()},
                "route": None, "action": None, "reply": None, "reason": None, "llm_context": None}
 
-        # 0. Header mục / câu rỗng -> clarify (skip, không classify)
         if self._is_header(text):
             return self._gibberish(out, "header mục")
         if p["intent"] is None or count_words(text) < self.settings.get("min_words", 1):
             return self._gibberish(out, "câu rỗng")
 
+        # --- LỚP 2: CHẠY RULE-BASED TRƯỚC ---
+        rule_route = self._rule_based_route(text, logged_in)
+        if rule_route:
+            out["route"] = rule_route
+            out["reason"] = "rule-based routing"
+            # Ánh xạ route sang action
+            if rule_route == "hybrid":
+                out["action"] = "hybrid"
+            elif rule_route == "personal":
+                out["action"] = "sql"
+            else: # rag
+                out["action"] = "rag"
+            
+            # Nếu là personal/hybrid mà chưa login -> yêu cầu login
+            if rule_route in ("personal", "hybrid") and not logged_in:
+                out["action"] = "ask_login"
+                out["reply"] = self._reply("need_login")
+                return out
+            
+            # Lấy api_group nếu là personal/hybrid
+            if rule_route in ("personal", "hybrid"):
+                # Lấy intent có xác suất cao nhất để lấy api_group
+                intent_config = self.intents.get(p["intent"], {})
+                out["api_group"] = intent_config.get("api_group", "academic-group") # Mặc định academic
+            
+            return out
+        # -------------------------------------
+
         sp = p["super_proba"]
         if not sp:
             return self._fallback(out, "không có super_proba", logged_in, history)
 
-        # 1. Xếp hạng superclass
         ranked = sorted(sp.items(), key=lambda x: -x[1])
         top_super, top_super_p = ranked[0]
         second_super_p = ranked[1][1] if len(ranked) > 1 else 0.0
 
-        # 2. Ngưỡng + margin riêng cho superclass
         thresholds = self.settings.get("superclass_thresholds", {})
         thr = thresholds.get(top_super, self.settings.get("confidence_threshold", 0.4))
         mar = self.settings.get("margin_threshold", 0.0)
@@ -161,26 +214,24 @@ class IntentClassifier:
         elif top_super_p - second_super_p < mar:
             uncertain_reason = f"margin superclass {top_super_p - second_super_p:.2f} < {mar}"
 
-        # 3. Không chắc -> LLM fallback (chốt chặn cuối, không có ngoại lệ)
         if uncertain_reason:
             if is_gibberish(p["clean"]):
                 return self._gibberish(out, "câu vô nghĩa / gõ bậy")
             return self._fallback(out, uncertain_reason, logged_in, history)
 
-        # 4. Câu mơ hồ (mo_ho) -> fallback để LLM dùng history
         if top_super == "clarify":
             return self._fallback(out, "câu mơ hồ (cần ngữ cảnh)", logged_in, history)
 
-        # 5. Dispatch theo superclass
         out["route"], out["action"] = top_super, ACTION_BY_ROUTE[top_super]
 
-        # Route personal/llm_rag luôn cần đăng nhập
+        intent_config = self.intents.get(p["intent"], {})
+        out["api_group"] = intent_config.get("api_group")
+
         if top_super in ("personal", "llm_rag") and not logged_in:
             out["action"] = "ask_login"
             out["reply"] = self._reply("need_login")
             return out
 
-        # Smalltalk / refuse: trả lời cố định bằng response key của intent tốt nhất thuộc super đó
         if top_super in ("smalltalk", "refuse"):
             best = self._best_intent_in_super(top_super, p["all_proba"]) or p["intent"]
             out["reply"] = self._reply(self._response_key(best))
