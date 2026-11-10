@@ -1,27 +1,27 @@
-const BASE: string = import.meta.env.VITE_API_URL ?? '/api'
+const BASE: string = import.meta.env.VITE_API_URL ?? "/api";
 
 export class ApiError extends Error {
-  status: number
-  body?: unknown
+  status: number;
+  body?: unknown;
   constructor(message: string, status: number, body?: unknown) {
-    super(message)
-    this.status = status
-    this.body = body
+    super(message);
+    this.status = status;
+    this.body = body;
   }
 }
 
 export function getToken(): string | null {
   try {
-    return localStorage.getItem('tnut_token')
+    return localStorage.getItem("tnut_token");
   } catch {
-    return null
+    return null;
   }
 }
 
 function clearAuth() {
   try {
-    localStorage.removeItem('tnut_token')
-    localStorage.removeItem('tnut_user')
+    localStorage.removeItem("tnut_token");
+    localStorage.removeItem("tnut_user");
   } catch {
     /* ignore */
   }
@@ -29,67 +29,78 @@ function clearAuth() {
 
 async function readJson(res: Response): Promise<unknown> {
   try {
-    const text = await res.text()
-    return text ? JSON.parse(text) : undefined
+    const text = await res.text();
+    return text ? JSON.parse(text) : undefined;
   } catch {
-    return undefined
+    return undefined;
   }
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const headers = new Headers(init.headers)
-  const token = getToken()
-  if (token) headers.set('Authorization', `Bearer ${token}`)
-  if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
-    headers.set('Content-Type', 'application/json')
+  const headers = new Headers(init.headers);
+  const token = getToken();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  if (
+    init.body &&
+    !(init.body instanceof FormData) &&
+    !headers.has("Content-Type")
+  ) {
+    headers.set("Content-Type", "application/json");
   }
 
-  let res: Response
+  let res: Response;
   try {
-    res = await fetch(`${BASE}${path}`, { ...init, headers })
+    res = await fetch(`${BASE}${path}`, { ...init, headers });
   } catch {
     // Lỗi mạng / mất kết nối tới BE
-    throw new ApiError('Không thể kết nối đến máy chủ', 0)
+    throw new ApiError("Không thể kết nối đến máy chủ", 0);
   }
 
-  const body = await readJson(res)
+  const body = await readJson(res);
 
   // Token hết hạn / chưa đăng nhập -> đá về /login
   if (res.status === 401) {
-    clearAuth()
-    if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
-      window.location.href = '/login'
+    clearAuth();
+    if (
+      typeof window !== "undefined" &&
+      window.location.pathname !== "/login"
+    ) {
+      window.location.href = "/login";
     }
   }
 
   if (!res.ok) {
-    const b = body as { message?: unknown; detail?: unknown } | undefined
+    const b = body as
+      | { message?: unknown; detail?: unknown; error?: unknown }
+      | undefined;
     const msg =
-      (typeof b?.message === 'string' && b.message) ||
-      (typeof b?.detail === 'string' && b.detail) ||
+      (typeof b?.message === "string" && b.message) ||
+      (typeof b?.detail === "string" && b.detail) ||
+      (typeof b?.error === "string" && b.error) ||
       res.statusText ||
-      'Request failed'
-    throw new ApiError(msg, res.status, body)
+      "Request failed";
+    throw new ApiError(msg, res.status, body);
   }
 
-  return body as T
+  return body as T;
 }
 
 export const apiClient = {
   get: <T>(path: string) => request<T>(path),
   post: <T>(path: string, body?: unknown) =>
     request<T>(path, {
-      method: 'POST',
+      method: "POST",
       body: body === undefined ? undefined : JSON.stringify(body),
     }),
   put: <T>(path: string, body?: unknown) =>
     request<T>(path, {
-      method: 'PUT',
+      method: "PUT",
       body: body === undefined ? undefined : JSON.stringify(body),
     }),
   postForm: <T>(path: string, form: FormData) =>
-    request<T>(path, { method: 'POST', body: form }),
-  delete: <T>(path: string) => request<T>(path, { method: 'DELETE' }),
-}
+    request<T>(path, { method: "POST", body: form }),
+  delete: <T>(path: string) => request<T>(path, { method: "DELETE" }),
+};
 
-export const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
+export const sleep = (ms: number) =>
+  new Promise<void>((r) => setTimeout(r, ms));

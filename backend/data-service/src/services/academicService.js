@@ -76,7 +76,7 @@ class AcademicService {
                 COUNT(CASE WHEN trang_thai_hoc IN ('Đang học', 'Đang học (chưa thi)') THEN 1 END) AS so_mon_dang_hoc,
                 IFNULL(SUM(CASE WHEN trang_thai_hoc = 'Đã đạt' THEN so_tin_chi ELSE 0 END), 0) AS tong_tin_chi_dat,
                 AVG(CASE WHEN trang_thai_hoc = 'Đã đạt' AND diem_so IS NOT NULL THEN diem_so END) AS diem_so_trung_binh,
-                MAX(hoc_ky_thuc_hien) AS hoc_ky_gan_nhat, MAX(nam_hoc_hoc) AS nam_hoc_gan_nhat
+                MAX(hoc_ky_thuc_hien) AS hoc_ky_gan_nhat, MAX(nam_hoc_thuc_hien) AS nam_hoc_gan_nhat
             FROM view_tien_do_sinh_vien WHERE ma_sv = ?
         `, [maSV, maSV]);
         return rows[0] || null;
