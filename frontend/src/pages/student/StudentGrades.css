@@ -1,0 +1,57 @@
+/* =========================================================
+ *  ĐIỂM SỐ — CSS riêng cho StudentGrades.tsx
+ *  Thêm className vào thẻ gốc:  <div className="page sp-grades">
+ *    import "./StudentPortal.css";
+ *    import "./StudentGrades.css";
+ * ========================================================= */
+
+/* 3 thẻ thống kê trên cùng: giữ đều nhau, co về 1 cột trên mobile */
+.sp-grades .grid-3 {
+  align-items: stretch;
+}
+
+/* Bảng GPA theo học kỳ: nhấn mạnh học kỳ mới nhất (dòng đầu) */
+.sp-grades .sp-table tbody tr:first-child td {
+  font-weight: 600;
+  background: var(--primary-50);
+}
+
+/* Cụm 3 thẻ thông tin (Học lực / Dự đoán tốt nghiệp / Cảnh báo) */
+.sp-grades .sp-cols {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* Môn học yếu: viền cảnh báo nhẹ bên trái */
+.sp-grades-weak .sp-table tbody td:first-child {
+  border-left: 3px solid #fca5a5;
+}
+
+/* Cột điểm số / điểm chữ trong bảng điểm chi tiết */
+.sp-grade-cell {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.sp-grade-a {
+  color: #047857;
+}
+.sp-grade-b {
+  color: var(--primary-700);
+}
+.sp-grade-c {
+  color: #b45309;
+}
+.sp-grade-d {
+  color: #b91c1c;
+}
+
+@media (max-width: 960px) {
+  .sp-grades .sp-cols {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  .sp-grades .sp-cols {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

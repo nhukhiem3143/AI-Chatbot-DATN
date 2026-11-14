@@ -288,7 +288,7 @@ def ask_bot_hybrid_stream(
         model="deepseek-chat",
         messages=[{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user_message}],
         temperature=0.3, max_tokens=4000, stream=True,
-    )
+    ) 
     for chunk in stream:
         delta = chunk.choices[0].delta
         if delta and delta.content: yield delta.content

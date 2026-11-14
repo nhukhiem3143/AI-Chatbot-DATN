@@ -1,0 +1,52 @@
+/* =========================================================
+ *  HỌC PHÍ — CSS riêng cho StudentTuition.tsx
+ *  Thêm className vào thẻ gốc:  <div className="page sp-tuition">
+ *    import "./StudentPortal.css";
+ *    import "./StudentTuition.css";
+ * ========================================================= */
+
+/* Cột tiền: canh phải, số thẳng hàng */
+.sp-tuition .sp-table td,
+.sp-tuition .sp-table th {
+  font-variant-numeric: tabular-nums;
+}
+.sp-money {
+  text-align: right;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.sp-money-debt {
+  color: #b91c1c; /* còn nợ */
+}
+.sp-money-paid {
+  color: #047857; /* đã nộp đủ */
+}
+
+/* Hàng còn nợ: nhấn nhẹ nền để dễ thấy */
+.sp-tuition-owe td {
+  background: #fef2f2;
+}
+
+/* Trạng thái thanh toán — dùng .sp-badge của file chung:
+ *   Đã nộp → sp-badge sp-badge-ok
+ *   Còn nợ → sp-badge sp-badge-bad
+ *   Chờ xác nhận → sp-badge sp-badge-warn
+ */
+
+/* In phiếu học phí */
+@media print {
+  .sp-tuition .sp-head {
+    border-bottom: 2px solid #000;
+  }
+  .sp-tuition .sp-table-wrap {
+    border: 1px solid #000;
+    border-radius: 0;
+    overflow: visible;
+  }
+  .sp-tuition .sp-table th,
+  .sp-tuition .sp-table td {
+    border: 1px solid #94a3b8;
+    background: #fff !important;
+    color: #000;
+  }
+}

@@ -1,0 +1,38 @@
+/* =========================================================
+ *  TIẾN ĐỘ HỌC TẬP — CSS riêng cho StudentProgress.tsx
+ *  Thêm className vào thẻ gốc:  <div className="page sp-progress">
+ *    import "./StudentPortal.css";
+ *    import "./StudentProgress.css";
+ * ========================================================= */
+
+/* Ba bảng xếp dọc cách đều nhau */
+.sp-progress .sp-stack {
+  gap: 20px;
+}
+
+/* Trạng thái môn học — dùng cùng .sp-badge của file chung:
+ *   Đạt → sp-badge sp-badge-ok
+ *   Đang học → sp-badge sp-badge-info
+ *   Chưa học → sp-badge
+ *   Nợ / Trượt → sp-badge sp-badge-bad
+ */
+
+/* Bảng "Môn nợ": nhấn mạnh bằng viền đỏ nhạt bên trái */
+.sp-progress-debt .sp-table tbody td:first-child {
+  border-left: 3px solid #fca5a5;
+}
+.sp-progress-debt .sp-empty {
+  color: #047857; /* "Bạn không có môn nợ" — thông điệp tích cực */
+}
+
+/* Chương trình đào tạo chuẩn: tín chỉ canh giữa, số thẳng hàng */
+.sp-progress .sp-table td {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 720px) {
+  .sp-progress .sp-table th,
+  .sp-progress .sp-table td {
+    padding: 10px 12px;
+  }
+}

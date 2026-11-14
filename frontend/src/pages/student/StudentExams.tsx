@@ -7,6 +7,7 @@ import { useStudentGroup } from "../../hooks/useStudentGroup";
 import PageToolbar from "./PageToolbar";
 import { exportCsv, filterGroup, rowsOf } from "../../utils/groupUtils";
 import "./StudentPortal.css";
+import "./StudentExams.css";
 
 /** Lịch thi — API: schedule-group { ma_sv, common, items } */
 export default function StudentExams() {
@@ -15,7 +16,7 @@ export default function StudentExams() {
   const group = useMemo(() => filterGroup(data, q), [data, q]);
 
   return (
-    <div className="page">
+    <div className="page sp-exams">
       <PageToolbar
         title="Lịch thi"
         subtitle="Theo dõi ngày thi, giờ thi và phòng thi của bạn"

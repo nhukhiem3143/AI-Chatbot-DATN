@@ -1,0 +1,150 @@
+/* =========================================================
+ *  SIDEBAR CỔNG SINH VIÊN
+ *  Giữ nguyên màu sắc/bố cục sidebar hiện tại (nền navy,
+ *  mục đang chọn gradient tím-xanh, nhóm HỌC VỤ / HỖ TRỢ,
+ *  nhãn AI, thẻ "Cần hỗ trợ nhanh?", khối người dùng).
+ *  Thay đổi duy nhất: THÊM LOGO TRƯỜNG ở đầu sidebar.
+ *  (Mã màu lấy xấp xỉ từ ảnh chụp — đối chiếu lại với
+ *  biến màu thật trong dự án nếu cần.)
+ * ========================================================= */
+
+.sp-sidebar {
+  position: sticky; /* cố định, không kéo giãn theo chiều dài nội dung */
+  top: 0;
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 260px;
+  height: 100vh;
+  padding: 14px 14px 16px;
+  background: #0b1437;
+  color: #cbd5e1;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+/* ---------- Logo trường (PHẦN THÊM MỚI) ---------- */
+.sp-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 6px 14px;
+  color: #fff;
+}
+.sp-brand-logo {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  object-fit: contain;
+  background: #fff;
+}
+.sp-brand-text b {
+  display: block;
+  font-size: 14px;
+  line-height: 1.2;
+}
+.sp-brand-text small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: #a5b0d6;
+}
+
+/* ---------- Mục điều hướng ---------- */
+.sp-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  color: #cbd5e1;
+  font-size: 13px;
+  text-decoration: none;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.sp-nav-item:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+}
+.sp-nav-item.active {
+  background: linear-gradient(90deg, #5b63e8, #7a5ce0);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 6px 16px rgba(91, 99, 232, 0.35);
+}
+.sp-nav-group {
+  padding: 14px 14px 4px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: #8f9ac4;
+}
+.sp-nav-badge {
+  margin-left: auto;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #f43f5e;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* ---------- Thẻ hỗ trợ nhanh ---------- */
+.sp-help {
+  margin-top: auto;
+  padding: 16px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #17a999, #2f5bd6);
+  color: #fff;
+}
+.sp-help-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.2);
+}
+.sp-help b {
+  display: block;
+  margin: 10px 0 4px;
+  font-size: 14px;
+}
+.sp-help small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #e8f0ff;
+}
+
+/* ---------- Khối người dùng ---------- */
+.sp-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 14px 4px 0;
+  border-top: 1px solid #1e2a5e;
+  color: #fff;
+}
+.sp-user-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #3b6cf0, #2f3fd0);
+  font-weight: 700;
+}
+.sp-user small {
+  display: block;
+  color: #a5b0d6;
+}
+
+@media print {
+  .sp-sidebar {
+    display: none !important;
+  }
+}

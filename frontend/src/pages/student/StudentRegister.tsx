@@ -6,6 +6,7 @@ import { useStudentGroup } from "../../hooks/useStudentGroup";
 import PageToolbar from "./PageToolbar";
 import { filterGroup } from "../../utils/groupUtils";
 import "./StudentPortal.css";
+import "./StudentRegister.css";
 
 /** Đăng ký tín chỉ — API: progress-group (dùng suggestedCourses, availableCourses, registrations).
  *  Hiện chỉ XEM danh sách; backend chưa có API gửi đăng ký. */
@@ -27,7 +28,7 @@ export default function StudentRegister() {
   const noResult = "Không tìm thấy kết quả phù hợp";
 
   return (
-    <div className="page">
+    <div className="page sp-register">
       <PageToolbar
         title="Đăng ký tín chỉ"
         subtitle="Gợi ý môn học kỳ tới và các môn có thể đăng ký"
@@ -47,6 +48,10 @@ export default function StudentRegister() {
       />
       {data && (
         <div className="sp-stack">
+          <div className="sp-register-readonly">
+            Hiện chỉ xem danh sách môn học — chức năng gửi đăng ký sẽ được bổ
+            sung sau.
+          </div>
           <ChartCard
             title="Gợi ý môn học kỳ tới"
             subtitle={`Tổng ${data.suggestedCourses?.totalCredits ?? 0} tín chỉ`}

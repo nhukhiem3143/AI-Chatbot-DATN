@@ -24,3 +24,4 @@
 2026-11-09T19:21:16,tôi cần học kỹ môn nào thế,tu_van_hoc_tap,0.6952,tra_lich_hoc,0.1022,superclass llm_rag conf 0.70 < 0.7,
 2026-11-09T20:13:38,tôi đói quá làm sao giờ,mo_ho,0.6771,tam_su_buon,0.0968,câu mơ hồ (cần ngữ cảnh),
 2026-11-09T20:13:42,Tra cứu điểm giúp tôi,tra_diem,0.4005,tra_thong_tin_nguoi_khac,0.2804,superclass personal conf 0.45 < 0.55,
+2026-11-11T13:33:15,Cách xử lý 6 môn nợ?,tu_van_hoc_tap,0.4492,ngoai_pham_vi,0.2756,superclass llm_rag conf 0.45 < 0.7,

@@ -7,6 +7,7 @@ import { useStudentGroup } from "../../hooks/useStudentGroup";
 import PageToolbar from "./PageToolbar";
 import { exportCsv, filterGroup, rowsOf } from "../../utils/groupUtils";
 import "./StudentPortal.css";
+import "./StudentProgress.css";
 
 /** Tiến độ học tập — API: progress-group (dùng progress, debtCourses, curriculum) */
 export default function StudentProgress() {
@@ -18,7 +19,7 @@ export default function StudentProgress() {
   const noResult = "Không tìm thấy kết quả phù hợp";
 
   return (
-    <div className="page">
+    <div className="page sp-progress">
       <PageToolbar
         title="Tiến độ học tập"
         subtitle="Trạng thái từng môn, môn nợ và chương trình đào tạo"
@@ -54,7 +55,7 @@ export default function StudentProgress() {
               empty={q ? noResult : undefined}
             />
           </ChartCard>
-          <ChartCard title="Môn nợ">
+          <ChartCard title="Môn nợ" className="sp-progress-debt">
             <GroupTable
               group={debt}
               empty={q ? noResult : "Bạn không có môn nợ"}

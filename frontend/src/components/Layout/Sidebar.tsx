@@ -1,31 +1,61 @@
-import { NavLink, Link } from 'react-router-dom'
-import { Bot, X, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
-import { useAuth } from '../../context/AuthContext'
-import { menus, roleLabel, sidebarTitle } from './menus'
+import { NavLink, Link } from "react-router-dom";
+import { Bot, X, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { useAuth } from "../../context/AuthContext";
+import { menus, sidebarTitle } from "./menus";
+import logo from "../../assets/icons/logo-sidebar.png";
+
+// Import 3 ảnh đại diện mẫu cho 3 role (Bạn có thể thay thế đường dẫn ảnh thực tế của bạn ở đây)
+// import adminAvatarImg from "../../assets/icons/admin.png";
+// import advisorAvatarImg from "../../assets/icons/co-van.png";
+// import studentAvatarImg from "../../assets/icons/sinh-vien.png";
+
+import "./SidebarLogo.css";
+
+// Bản đồ ánh xạ ảnh đại diện theo role
+// const roleAvatars: Record<string, string> = {
+//   admin: adminAvatarImg,
+//   advisor: advisorAvatarImg,
+//   student: studentAvatarImg,
+// };
 
 interface Props {
-  open: boolean
-  onClose: () => void
-  /** Thu gọn chỉ còn icon (chỉ áp dụng trên desktop, mobile bỏ qua). */
-  collapsed: boolean
-  onToggle: () => void
+  open: boolean;
+  onClose: () => void;
+  collapsed: boolean;
+  onToggle: () => void;
 }
 
 export default function Sidebar({ open, onClose, collapsed, onToggle }: Props) {
-  const { user } = useAuth()
-  if (!user) return null
-  const groups = menus[user.role]
-  const initials = user.name.split(' ').slice(-1)[0]?.[0] ?? 'U'
-  const toggleLabel = collapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'
+  const { user } = useAuth();
+  if (!user) return null;
+  const groups = menus[user.role];
+  // const initials = user.name.split(" ").slice(-1)[0]?.[0] ?? "U";
+  const toggleLabel = collapsed ? "Mở rộng thanh bên" : "Thu gọn thanh bên";
+
+  // Ưu tiên ảnh cá nhân của user, nếu không có thì lấy ảnh theo role, cuối cùng fallback về chữ cái
+  // const userAvatarUrl =
+  //   (user as any).avatar || (user as any).image || roleAvatars[user.role];
 
   return (
     <>
-      <div className={`sidebar-overlay ${open ? 'show' : ''}`} onClick={onClose} />
-      <aside className={`sidebar ${open ? 'open' : ''} ${collapsed ? 'collapsed' : ''}`}>
+      <div
+        className={`sidebar-overlay ${open ? "show" : ""}`}
+        onClick={onClose}
+      />
+      <aside
+        className={`sidebar ${open ? "open" : ""} ${collapsed ? "collapsed" : ""}`}
+      >
         <div className="sidebar-head">
           <div className="sidebar-brand">
-            <b>TNUT</b>
-            <span> · {sidebarTitle[user.role]}</span>
+            <div className="sidebar-logo-wrapper">
+              <img
+                className="sidebar-logo"
+                src={logo}
+                alt="Logo TNUT"
+                decoding="async"
+              />
+            </div>
+            <b>{sidebarTitle[user.role]}</b>
           </div>
           <button
             className="btn-icon sidebar-toggle"
@@ -34,10 +64,18 @@ export default function Sidebar({ open, onClose, collapsed, onToggle }: Props) {
             aria-expanded={!collapsed}
             title={toggleLabel}
           >
-            {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+            {collapsed ? (
+              <PanelLeftOpen size={20} />
+            ) : (
+              <PanelLeftClose size={20} />
+            )}
           </button>
-          <button className="btn-icon sidebar-close" onClick={onClose} aria-label="Đóng menu">
-            <X size={18} />
+          <button
+            className="btn-icon sidebar-close"
+            onClick={onClose}
+            aria-label="Đóng menu"
+          >
+            <X size={20} />
           </button>
         </div>
 
@@ -53,9 +91,11 @@ export default function Sidebar({ open, onClose, collapsed, onToggle }: Props) {
                   onClick={onClose}
                   title={collapsed ? it.label : undefined}
                   aria-label={it.label}
-                  className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
+                  className={({ isActive }) =>
+                    `sidebar-link ${isActive ? "active" : ""}`
+                  }
                 >
-                  <it.icon size={18} />
+                  <it.icon size={20} />
                   <span className="sidebar-label">{it.label}</span>
                   {it.badge && <em className="sidebar-badge">{it.badge}</em>}
                 </NavLink>
@@ -64,22 +104,37 @@ export default function Sidebar({ open, onClose, collapsed, onToggle }: Props) {
           ))}
         </nav>
 
-        {user.role === 'student' && (
+        {user.role === "student" && (
           <Link to="/student/chat" className="sidebar-promo" onClick={onClose}>
-            <span className="promo-icon"><Bot size={20} /></span>
+            <span className="promo-icon">
+              <Bot size={22} />
+            </span>
             <b>Cần hỗ trợ nhanh?</b>
             <small>Hỏi trợ lý học vụ về điểm, lịch thi, học phí.</small>
           </Link>
         )}
 
-        <div className="sidebar-user" title={collapsed ? `${user.name} · ${roleLabel[user.role]}` : undefined}>
-          <span className="avatar">{initials}</span>
+        {/* <div
+          className="sidebar-user"
+          title={
+            collapsed ? `${user.name} · ${roleLabel[user.role]}` : undefined
+          }
+        >
+          {userAvatarUrl ? (
+            <img
+              src={userAvatarUrl}
+              alt={user.name}
+              className="sidebar-user-avatar-img"
+            />
+          ) : (
+            <span className="avatar">{initials}</span>
+          )}
           <div className="sidebar-user-meta">
             <b>{user.name}</b>
             <small>{roleLabel[user.role]}</small>
           </div>
-        </div>
+        </div> */}
       </aside>
     </>
-  )
+  );
 }

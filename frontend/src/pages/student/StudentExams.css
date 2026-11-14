@@ -1,0 +1,42 @@
+/* =========================================================
+ *  LỊCH THI — CSS riêng cho StudentExams.tsx
+ *  Thêm className vào thẻ gốc:  <div className="page sp-exams">
+ *    import "./StudentPortal.css";
+ *    import "./StudentExams.css";
+ * ========================================================= */
+
+/* Cột ngày/giờ/phòng thi không xuống dòng, số thẳng hàng */
+.sp-exams .sp-table td {
+  font-variant-numeric: tabular-nums;
+}
+.sp-exams .sp-table td:nth-child(n + 3) {
+  white-space: nowrap;
+}
+
+/* Hàng thi hôm nay / sắp tới (thêm class vào <tr> nếu muốn đánh dấu) */
+.sp-exam-today td {
+  background: #fffbeb;
+  font-weight: 600;
+}
+.sp-exam-soon td {
+  background: var(--primary-50);
+}
+
+/* In lịch thi: bảng gọn, tiêu đề rõ, không hiện nút */
+@media print {
+  .sp-exams .sp-head {
+    border-bottom: 2px solid #000;
+  }
+  .sp-exams .sp-table-wrap {
+    border: 1px solid #000;
+    border-radius: 0;
+    overflow: visible;
+  }
+  .sp-exams .sp-table th,
+  .sp-exams .sp-table td {
+    border: 1px solid #94a3b8;
+    padding: 8px 10px;
+    background: #fff !important;
+    color: #000;
+  }
+}

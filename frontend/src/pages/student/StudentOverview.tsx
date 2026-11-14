@@ -35,6 +35,7 @@ import { letterOf } from "../../utils/grade";
 import { expandRows, num } from "../../utils/format";
 import { useStudentGroup } from "../../hooks/useStudentGroup";
 import "./StudentPortal.css";
+import "./StudentOverview.css";
 
 const scoreColor = (s: number) =>
   s >= 8.5
@@ -229,9 +230,7 @@ export default function StudentOverview() {
         <ChartCard title="Lịch thi sắp tới" subtitle="Nhớ mang thẻ sinh viên">
           <div className="exam-list">
             {exams.length === 0 ? (
-              <p style={{ padding: 20, textAlign: "center", color: "#888" }}>
-                Không có lịch thi sắp tới
-              </p>
+              <p className="exam-empty">Không có lịch thi sắp tới</p>
             ) : (
               exams.slice(0, 3).map((e: any, i: number) => (
                 <div

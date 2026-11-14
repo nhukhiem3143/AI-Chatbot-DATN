@@ -17,6 +17,7 @@ import {
   rowsOf,
 } from "../../utils/groupUtils";
 import "./StudentPortal.css";
+import "./StudentGrades.css";
 
 /** Điểm số — API: academic-group { ma_sv, gpa:{student,semesters}, grades, warning, weakCourses, graduation } */
 export default function StudentGrades() {
@@ -40,7 +41,7 @@ export default function StudentGrades() {
   );
 
   return (
-    <div className="page">
+    <div className="page sp-grades">
       <PageToolbar
         title="Điểm số"
         subtitle="GPA, bảng điểm chi tiết và cảnh báo học vụ"
@@ -127,7 +128,11 @@ export default function StudentGrades() {
             </ChartCard>
           </div>
 
-          <ChartCard title="Môn học yếu" subtitle="Các môn từng trượt">
+          <ChartCard
+            title="Môn học yếu"
+            subtitle="Các môn từng trượt"
+            className="sp-grades-weak"
+          >
             <GroupTable group={weak} empty="Không có môn học yếu" />
           </ChartCard>
           <ChartCard title="Bảng điểm chi tiết">

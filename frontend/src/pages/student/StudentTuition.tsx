@@ -7,6 +7,7 @@ import { useStudentGroup } from "../../hooks/useStudentGroup";
 import PageToolbar from "./PageToolbar";
 import { exportCsv, filterGroup, rowsOf } from "../../utils/groupUtils";
 import "./StudentPortal.css";
+import "./StudentTuition.css";
 
 /** Học phí — API: financial-group { ma_sv, common, items } */
 export default function StudentTuition() {
@@ -15,7 +16,7 @@ export default function StudentTuition() {
   const group = useMemo(() => filterGroup(data, q), [data, q]);
 
   return (
-    <div className="page">
+    <div className="page sp-tuition">
       <PageToolbar
         title="Học phí"
         subtitle="Các khoản học phí theo từng học kỳ"
