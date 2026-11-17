@@ -8,23 +8,26 @@ import { filterGroup } from "../../utils/groupUtils";
 import "./StudentPortal.css";
 import "./StudentRegister.css";
 
-/** Đăng ký tín chỉ — API: progress-group (dùng suggestedCourses, availableCourses, registrations).
- *  Hiện chỉ XEM danh sách; backend chưa có API gửi đăng ký. */
+/** Đăng ký tín chỉ — API: progress-group */
 export default function StudentRegister() {
   const { data, loading, error, reload } = useStudentGroup("progress");
   const [q, setQ] = useState("");
+
+  // Bọc mảng thô vào { common, items } và map đúng key mới từ backend
   const suggested = useMemo(
-    () => filterGroup(data?.suggestedCourses?.courses, q),
+    () =>
+      filterGroup({ common: {}, items: data?.goi_y_dang_ky?.courses || [] }, q),
     [data, q],
   );
   const available = useMemo(
-    () => filterGroup(data?.availableCourses, q),
+    () => filterGroup({ common: {}, items: data?.mon_co_the_dang_ky || [] }, q),
     [data, q],
   );
   const registrations = useMemo(
-    () => filterGroup(data?.registrations, q),
+    () => filterGroup({ common: {}, items: data?.mon_da_dang_ky || [] }, q),
     [data, q],
   );
+
   const noResult = "Không tìm thấy kết quả phù hợp";
 
   return (
@@ -54,7 +57,7 @@ export default function StudentRegister() {
           </div>
           <ChartCard
             title="Gợi ý môn học kỳ tới"
-            subtitle={`Tổng ${data.suggestedCourses?.totalCredits ?? 0} tín chỉ`}
+            subtitle={`Tổng ${data.goi_y_dang_ky?.totalCredits ?? 0} tín chỉ`}
           >
             <GroupTable
               group={suggested}

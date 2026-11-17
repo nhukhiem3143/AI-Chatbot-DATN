@@ -25,3 +25,7 @@
 2026-11-09T20:13:38,tôi đói quá làm sao giờ,mo_ho,0.6771,tam_su_buon,0.0968,câu mơ hồ (cần ngữ cảnh),
 2026-11-09T20:13:42,Tra cứu điểm giúp tôi,tra_diem,0.4005,tra_thong_tin_nguoi_khac,0.2804,superclass personal conf 0.45 < 0.55,
 2026-11-11T13:33:15,Cách xử lý 6 môn nợ?,tu_van_hoc_tap,0.4492,ngoai_pham_vi,0.2756,superclass llm_rag conf 0.45 < 0.7,
+2026-11-15T13:44:27,"tôi đang học hệ gì cao đẳng , đại học hay thpt",rag_tuyen_sinh,0.2748,tra_thong_tin_sv,0.2055,superclass personal conf 0.47 < 0.55,
+2026-11-15T13:45:56,học kỳ 4 tôi đang học những môn gì,tu_van_hoc_tap,0.3239,tra_tin_chi,0.147,superclass personal conf 0.46 < 0.55,
+2026-11-15T13:52:28,các môn đang học lỳ này,tra_lich_hoc,0.2703,tu_van_hoc_tap,0.2543,superclass personal conf 0.55 < 0.55,
+2026-11-16T08:30:34,tôi đang nợ những môn nào,tu_van_hoc_tap,0.2339,tra_tin_chi,0.232,superclass personal conf 0.48 < 0.55,

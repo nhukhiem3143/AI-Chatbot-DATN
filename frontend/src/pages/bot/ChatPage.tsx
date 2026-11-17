@@ -160,8 +160,11 @@ export default function ChatPage({ testMode = false }: { testMode?: boolean }) {
                     <span className="suggest-ico">
                       <s.icon size={18} />
                     </span>
-                    <b>{s.title}</b>
-                    <small>{s.sub}</small>
+
+                    <div className="suggest-text">
+                      <b>{s.title}</b>
+                      <small>{s.sub}</small>
+                    </div>
                   </button>
                 ))}
               </div>
@@ -188,7 +191,7 @@ export default function ChatPage({ testMode = false }: { testMode?: boolean }) {
           <ChatInput
             onSend={(t, f) => chat.send(t, f)}
             disabled={chat.typing}
-            placeholder="Nhập câu hỏi... (Enter để gửi, Shift+Enter xuống dòng)"
+            placeholder="Nhập câu hỏi..."
           />
           <small>
             Trợ lý có thể nhầm lẫn. Với vấn đề quan trọng, hãy chuyển cho cố vấn

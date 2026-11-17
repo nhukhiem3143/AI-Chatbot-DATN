@@ -9,13 +9,25 @@ import { exportCsv, filterGroup, rowsOf } from "../../utils/groupUtils";
 import "./StudentPortal.css";
 import "./StudentProgress.css";
 
-/** Tiến độ học tập — API: progress-group (dùng progress, debtCourses, curriculum) */
+/** Tiến độ học tập — API: progress-group */
 export default function StudentProgress() {
   const { data, loading, error, reload } = useStudentGroup("progress");
   const [q, setQ] = useState("");
-  const progress = useMemo(() => filterGroup(data?.progress, q), [data, q]);
-  const debt = useMemo(() => filterGroup(data?.debtCourses, q), [data, q]);
-  const curriculum = useMemo(() => filterGroup(data?.curriculum, q), [data, q]);
+
+  // Bọc dữ liệu mảng thành object { common, items } để GroupTable hiểu
+  const progress = useMemo(
+    () => filterGroup({ common: {}, items: data?.tien_do || [] }, q),
+    [data, q],
+  );
+  const debt = useMemo(
+    () => filterGroup({ common: {}, items: data?.mon_no || [] }, q),
+    [data, q],
+  );
+  const curriculum = useMemo(
+    () => filterGroup({ common: {}, items: data?.chuong_trinh || [] }, q),
+    [data, q],
+  );
+
   const noResult = "Không tìm thấy kết quả phù hợp";
 
   return (

@@ -23,6 +23,7 @@ interface Props {
 }
 
 const publicLinks = [
+  { to: "/", label: "Trang chủ", router: true },
   { to: "/about", label: "Giới thiệu", router: true },
   { to: "/#tuyen-sinh", label: "Tuyển sinh", router: false },
   { to: "/#dao-tao", label: "Đào tạo từ xa", router: false },

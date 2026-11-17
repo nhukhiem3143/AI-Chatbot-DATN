@@ -220,15 +220,17 @@ router.get('/student/:ma_sv/progress-group', async (req, res) => {
             academicService.getRegistrationHistory(ma_sv),
             academicService.suggestNextSemesterCourses(ma_sv, null, true)
         ]);
-        res.json({ success: true, data: {
-            ma_sv,
-            progress: hoistConstants(progress),
-            debtCourses: hoistConstants(debtCourses),
-            curriculum: hoistConstants(curriculum),
-            availableCourses: hoistConstants(availableCourses),
-            registrations: hoistConstants(registrations),
-            suggestedCourses: { ...suggestedCourses, courses: hoistConstants(suggestedCourses.courses) }
-        } });
+        res.json({ 
+            success: true, 
+            data: { 
+                tien_do: progress, 
+                mon_no: debtCourses, 
+                chuong_trinh: curriculum, 
+                mon_co_the_dang_ky: availableCourses, 
+                mon_da_dang_ky: registrations, // Đổi tên cho rõ ràng
+                goi_y_dang_ky: suggestedCourses 
+            } 
+        });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -244,10 +246,77 @@ router.get('/student/:ma_sv/financial-group', async (req, res) => {
 // Nhóm 5: Lịch trình (Lịch thi)
 router.get('/student/:ma_sv/schedule-group', async (req, res) => {
     try {
-        const ma_sv = req.params.ma_sv;
-        const { common, items } = hoistConstants(await examService.getUpcomingExams(ma_sv));
-        res.json({ success: true, data: { ma_sv, common, items } });
+        const data = await examService.getUpcomingExams(req.params.ma_sv);
+        // Trả về object bọc ngoài, ghi rõ đây là "Danh sách môn thi"
+        res.json({ success: true, data: { danh_sach_mon_thi: data } });
     } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+
+// ==========================================================
+// 6. RICH SNAPSHOT (ẢNH CHỤP NHANH TOÀN DIỆN - DÀNH CHO BOT)
+// ==========================================================
+router.get('/student/:ma_sv/rich-snapshot', async (req, res) => {
+    try {
+        const ma_sv = req.params.ma_sv;
+        
+        // Gọi song song 5 nhóm API (nhưng bỏ qua các API quá nặng)
+        const [academic, progress, financial, schedule, profile] = await Promise.all([
+            academicService.getStudentOverview(ma_sv).catch(() => null), // GPA, tín chỉ, cảnh báo
+            academicService.getDebtCourses(ma_sv).catch(() => []),       // Môn nợ
+            tuitionService.getTuitionByStudent(ma_sv).catch(() => []),   // Học phí
+            examService.getUpcomingExams(ma_sv).catch(() => []),         // Lịch thi
+            academicService.getStudentDetails(ma_sv).catch(() => null)   // Họ tên, ngành
+        ]);
+
+        // Lấy các môn đang học trong kỳ hiện tại (từ progress hoặc lấy 3 môn mới nhất)
+        const currentCourses = await academicService.getRegistrationHistory(ma_sv).catch(() => []);
+        const latestHocKy = currentCourses.length > 0 ? currentCourses[0].hoc_ky : null;
+        const currentSemesterCourses = latestHocKy 
+            ? currentCourses.filter(c => c.hoc_ky === latestHocKy && c.trang_thai_dang_ky === 'Đã duyệt').slice(0, 5)
+            : [];
+
+        // Xây dựng Rich Snapshot gọn nhẹ
+        const richSnapshot = {
+            thong_tin: {
+                ho_ten: profile?.ho_ten || academic?.ho_ten,
+                ma_ctdt: profile?.ma_ctdt,
+                nganh: profile?.ten_nganh,
+                nam_nhap_hoc: profile?.nam_nhap_hoc
+            },
+            hoc_luc: {
+                gpa_tich_luy: academic?.gpa_tich_luy,
+                xep_loai: academic?.xep_loai_hoc_luc,
+                tin_chi_da_dat: academic?.tin_chi_da_dat,
+                tong_tin_chi_yeu_cau: academic?.tong_tin_chi_yeu_cau,
+                muc_canh_bao: academic?.muc_canh_bao,
+            },
+            mon_no: (progress || []).slice(0, 3).map(d => ({
+                ten_mon: d.ten_mon,
+                so_lan_da_hoc: d.so_lan_da_hoc,
+                ly_do: d.ly_do_no
+            })),
+            mon_dang_hoc: currentSemesterCourses.map(c => ({
+                ten_mon: c.ten_mon,
+                ma_lop_hp: c.ma_lop_hp
+            })),
+            hoc_phi: financial && financial.length > 0 ? {
+                con_no: financial[0].con_no,
+                han_chot: financial[0].han_chot,
+                trang_thai: financial[0].tinh_trang_dong_phi
+            } : null,
+            lich_thi: (schedule || []).slice(0, 3).map(e => ({
+                ten_mon: e.ten_mon,
+                ngay_thi: e.ngay_thi,
+                phong_thi: e.phong_thi
+            }))
+        };
+
+        res.json({ success: true, data: richSnapshot });
+    } catch (error) { 
+        console.error("Lỗi rich-snapshot:", error);
+        res.status(500).json({ error: error.message }); 
+    }
 });
 
 module.exports = router;

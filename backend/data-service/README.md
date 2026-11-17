@@ -2,21 +2,28 @@
 
 Backend Node.js cho chatbot tư vấn học tập cá nhân hóa.
 
+# reset redis
+
+docker exec -it redis redis-cli -a rootpass FLUSHALL
+
 ## 📦 Cài đặt
 
 ### 1. Clone hoặc copy thư mục này
 
 ### 2. Cài đặt dependencies
+
 ```bash
 npm install
 ```
 
 ### 3. Tạo file `.env`
+
 ```bash
 cp .env.example .env
 ```
 
 Sửa file `.env` với thông tin thực:
+
 ```env
 DB_SERVER=
 DB_NAME=
@@ -25,6 +32,7 @@ DB_PASSWORD=
 ```
 
 ### 4. Chạy server
+
 ```bash
 # Development (với nodemon)
 npm run dev
@@ -39,11 +47,13 @@ Server sẽ chạy tại: `http://localhost:3000`
 ## 🚀 API Endpoints
 
 ### 1. Health Check
+
 ```
 GET /health
 ```
 
 Response:
+
 ```json
 {
   "status": "OK",
@@ -55,11 +65,13 @@ Response:
 ---
 
 ### 2. Chatbot Query (ENDPOINT CHÍNH)
+
 ```
 POST /api/chatbot/query
 ```
 
 **Request Body:**
+
 ```json
 {
   "ma_sv": "HN231KTCN001",
@@ -68,6 +80,7 @@ POST /api/chatbot/query
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -105,64 +118,80 @@ POST /api/chatbot/query
 ---
 
 ### 3. Lấy thông tin tổng quan
+
 ```
 GET http://localhost:3000/api/chatbot/student/HN231510604001/overview
 ```
 
 ### 4. ⭐ Thông tin chi tiết (MỚI)
+
 ```
 GET http://localhost:3000/api/chatbot/student/HN231510604001/details
 ```
+
 **Trả về:** Mã SV, họ tên, ngày sinh, email, SĐT, **mã ngành**, **tên ngành**, **chuyên ngành**, **mã hệ**, **tên hệ**, **loại liên thông**, **hình thức đào tạo**, mã CTĐT, tổng tín chỉ, v.v.
 
 ### 5. ⭐ Thống kê học tập (MỚI)
+
 ```
 GET http://localhost:3000/api/chatbot/student/HN231510604001/statistics
 ```
+
 **Trả về:** Tổng số môn đã học, tín chỉ đạt, số môn đạt/không đạt, điểm trung bình
 
 ### 6. Danh sách môn nợ
+
 ```
 GET http://localhost:3000/api/chatbot/student/HN231510604001/debt-courses
 ```
 
 ### 7. Tiến độ học tập
+
 ```
 GET http://localhost:3000/api/chatbot/student/HN231510604001/progress
 ```
 
 ### 8. Thông tin GPA
+
 ```
 GET http://localhost:3000/api/chatbot/student/HN231510604001/gpa
 ```
 
 ### 9. ⭐ Gợi ý môn học kỳ tiếp
+
 ```
 POST http://localhost:3000/api/chatbot/student/HN231510604001/suggest
 Body: {
   "so_tin_chi": 18
 }
 ```
+
 hoặc
+
 ```
 Body: {}  // Sẽ lấy max từ CTĐT
 ```
 
 ### 10. Lịch sử điểm
+
 ```
 GET http://localhost:3000/api/chatbot/student/HN231510604001/grades
 ```
 
 ### 11. ⭐ Tiến trình chuẩn CTĐT (MỚI)
+
 ```
 GET http://localhost:3000/api/chatbot/student/HN231510604001/curriculum
 ```
+
 **Trả về:** Danh sách TẤT CẢ môn học trong chương trình đào tạo, theo từng học kỳ chuẩn
 
 ### 12. Toàn bộ thông tin
+
 ```
 GET http://localhost:3000/api/chatbot/student/HN231510604001/full
 ```
+
 **Trả về:** Giống API `/query` nhưng dùng GET
 
 ---
@@ -172,6 +201,7 @@ GET http://localhost:3000/api/chatbot/student/HN231510604001/full
 **API chính:** `POST /api/chatbot/query`
 
 Trả về 10 loại dữ liệu:
+
 1. `details` - Thông tin sinh viên + Ngành + Hệ + CTĐT
 2. `statistics` - Thống kê học tập
 3. `gpa` - GPA hiện tại
@@ -198,8 +228,8 @@ Trả về 10 loại dữ liệu:
 ### Ví dụ với Anthropic Claude API:
 
 ```javascript
-const axios = require('axios');
-const Anthropic = require('@anthropic-ai/sdk');
+const axios = require("axios");
+const Anthropic = require("@anthropic-ai/sdk");
 
 const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
@@ -207,13 +237,13 @@ const anthropic = new Anthropic({
 
 async function chatbotResponse(maSV, userQuery) {
   // 1. Lấy dữ liệu từ backend
-  const response = await axios.post('http://localhost:3000/api/chatbot/query', {
+  const response = await axios.post("http://localhost:3000/api/chatbot/query", {
     ma_sv: maSV,
-    query: userQuery
+    query: userQuery,
   });
-  
+
   const studentData = response.data.data;
-  
+
   // 2. Tạo prompt cho LLM
   const systemPrompt = `Bạn là trợ lý tư vấn học tập cho sinh viên.
 Dữ liệu sinh viên: ${JSON.stringify(studentData, null, 2)}
@@ -222,20 +252,22 @@ Nhiệm vụ: Trả lời câu hỏi của sinh viên một cách thân thiện,
 
   // 3. Gọi LLM
   const message = await anthropic.messages.create({
-    model: 'claude-3-5-sonnet-20241022',
+    model: "claude-3-5-sonnet-20241022",
     max_tokens: 1024,
     system: systemPrompt,
-    messages: [{
-      role: 'user',
-      content: userQuery
-    }]
+    messages: [
+      {
+        role: "user",
+        content: userQuery,
+      },
+    ],
   });
-  
+
   return message.content[0].text;
 }
 
 // Sử dụng:
-const answer = await chatbotResponse('HN231510604001', 'Tôi đang học năm mấy?');
+const answer = await chatbotResponse("HN231510604001", "Tôi đang học năm mấy?");
 console.log(answer);
 // Output: "Bạn đang học năm 2, đã hoàn thành 36.59% chương trình..."
 ```
@@ -271,6 +303,7 @@ backend_nodejs/
 ## 🐛 Xử lý lỗi
 
 ### Lỗi: "Không tìm thấy sinh viên"
+
 ```json
 {
   "error": "Không tìm thấy sinh viên",
@@ -279,6 +312,7 @@ backend_nodejs/
 ```
 
 ### Lỗi: "Thiếu mã sinh viên"
+
 ```json
 {
   "error": "Thiếu mã sinh viên",

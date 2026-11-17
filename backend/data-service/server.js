@@ -13,6 +13,8 @@ const PORT = process.env.PORT || 3000;
 
 // Middleware
 app.use(cors());
+app.options('*', cors()); 
+app.use(express.json());
 // Tăng limit để nhận file upload (nếu cần)
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
@@ -47,6 +49,7 @@ const chatbotRoutes = require('./src/routes/chatbot');
 const authRoutes = require('./src/routes/auth');
 const advisorRoutes = require('./src/routes/advisor');
 const adminRoutes = require('./src/routes/admin'); // <-- THÊM DÒNG NÀY
+const contactRoutes = require('./src/routes/contact'); 
 // ==========================================
 // MOUNT ROUTES VÀO APP
 // ==========================================
@@ -54,6 +57,7 @@ app.use('/api/chatbot', chatbotRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/advisor', advisorRoutes);
 app.use('/api/admin', adminRoutes); // <-- THÊM DÒNG NÀY
+app.use('/api/contact', contactRoutes);
 
 // Middleware bảo vệ riêng cho admin (nếu cần)
 const { requireAuth } = require('./src/middleware/authMiddleware');

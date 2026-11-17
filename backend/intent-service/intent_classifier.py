@@ -131,7 +131,8 @@ class IntentClassifier:
         personal_signals = [
             "của em", "của tôi", "của mình", "em có", "tôi có", "em còn", "mình còn",
             "gpa của", "điểm của", "tín chỉ của", "môn nợ của", "em thuộc diện", 
-            "em có đủ", "em cần", "em muốn", "tôi muốn"
+            "em có đủ", "em cần", "em muốn", "tôi muốn",
+            "đang nợ", "nợ môn", "môn nợ", "nợ những môn", "môn nào nợ"  # <-- THÊM DÒNG NÀY
         ]
         regulation_signals = [
             "quy chế", "cảnh báo học vụ", "điều kiện tốt nghiệp", "xét tốt nghiệp",
@@ -173,6 +174,7 @@ class IntentClassifier:
         if rule_route:
             out["route"] = rule_route
             out["reason"] = "rule-based routing"
+            
             # Ánh xạ route sang action
             if rule_route == "hybrid":
                 out["action"] = "hybrid"
@@ -187,11 +189,21 @@ class IntentClassifier:
                 out["reply"] = self._reply("need_login")
                 return out
             
-            # Lấy api_group nếu là personal/hybrid
+            # --- SỬA ĐOẠN NÀY: GHI ĐÈ API_GROUP THEO TỪ KHÓA ---
             if rule_route in ("personal", "hybrid"):
-                # Lấy intent có xác suất cao nhất để lấy api_group
-                intent_config = self.intents.get(p["intent"], {})
-                out["api_group"] = intent_config.get("api_group", "academic-group") # Mặc định academic
+                q = text.lower()
+                if any(s in q for s in ["môn đang học", "môn đăng ký", "thời khóa biểu", "môn học kỳ này", "đang học môn gì"]):
+                    out["api_group"] = "progress-group"
+                elif any(s in q for s in ["học phí", "công nợ", "đóng tiền", "nợ tiền"]):
+                    out["api_group"] = "financial-group"
+                elif any(s in q for s in ["lịch thi", "ngày thi", "phòng thi", "thi môn gì"]):
+                    out["api_group"] = "schedule-group"
+                elif any(s in q for s in ["điểm", "gpa", "học lực", "cảnh báo"]):
+                    out["api_group"] = "academic-group"
+                else:
+                    # Nếu không rõ -> Lấy theo intent của model
+                    intent_config = self.intents.get(p["intent"], {})
+                    out["api_group"] = intent_config.get("api_group", "academic-group")
             
             return out
         # -------------------------------------

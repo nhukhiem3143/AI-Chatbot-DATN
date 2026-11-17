@@ -40,7 +40,9 @@ class AcademicService {
                 tong_tin_chi_dat: r.tong_tin_chi_dat,
                 phan_tram_hoan_thanh: r.phan_tram_hoan_thanh,
                 xep_loai_hoc_luc: r.xep_loai_hoc_luc,
-                trang_thai_tot_nghiep: r.trang_thai_tot_nghiep
+                trang_thai_tot_nghiep: r.trang_thai_tot_nghiep,
+                gpa_tich_luy: r.gpa_tich_luy, // <-- THÊM DÒNG NÀY
+                gpa_hoc_ky_gan_nhat: r.gpa_hoc_ky // <-- (Tùy chọn) Thêm luôn GPA học kỳ gần nhất
             },
             semesters: rows.map(x => ({
                 nam_hoc: x.nam_hoc,

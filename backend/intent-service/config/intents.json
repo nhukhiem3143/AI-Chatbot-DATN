@@ -18,7 +18,7 @@
     },
     "tra_lich_hoc": {
       "route": "personal",
-      "api_group": "schedule-group",
+      "api_group": "progress-group",
       "requires_login": true,
       "description": "Tra cứu thời khóa biểu, phòng học, giảng viên của sinh viên",
       "source": "sql: thoi_khoa_bieu, lop_hoc_phan",

@@ -57,7 +57,7 @@ export default function StudentOverview() {
   const schedule = useStudentGroup("schedule");
   const profile = useStudentGroup("profile");
 
-  // academic-group: { ma_sv, gpa:{student,semesters}, grades, warning, weakCourses, graduation }
+  // academic-group: { ma_sv, gpa:{student,semesters}, grades: {common, items}, warning, weakCourses, graduation }
   const a = academic.data;
   const gpaStudent = a?.gpa?.student || {};
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -65,8 +65,9 @@ export default function StudentOverview() {
   const latestSem = semesters[0] || {}; // API sắp xếp học kỳ mới nhất trước
   const warning = a?.warning || {};
 
-  // schedule-group: { ma_sv, common, items }
-  const exams = expandRows(schedule.data);
+  // schedule-group: { ma_sv, danh_sach_mon_thi: [...] }
+  // SỬA: Lấy trực tiếp từ danh_sach_mon_thi, không dùng expandRows nữa
+  const exams = schedule.data?.danh_sach_mon_thi || [];
 
   // profile-group: { ma_sv, details, overview, statistics }
   const stats = profile.data?.statistics || {};
@@ -82,8 +83,8 @@ export default function StudentOverview() {
   const semGpa = num(latestSem.gpa_hoc_ky);
   const pct = total > 0 ? Math.round((earned / total) * 100) : 0;
 
+  // grades: { common, items } -> expandRows hoạt động tốt
   const bars = expandRows(a?.grades).map((r: any) => ({
-    // Tên rút gọn cho trục X; tên đầy đủ xem ở tooltip
     name: shortName(r.ten_mon || r.ma_mon),
     full: r.ten_mon,
     score: num(r.diem_cuoi ?? r.diem_so ?? r.diem),

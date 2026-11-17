@@ -9,11 +9,16 @@ import { exportCsv, filterGroup, rowsOf } from "../../utils/groupUtils";
 import "./StudentPortal.css";
 import "./StudentExams.css";
 
-/** Lịch thi — API: schedule-group { ma_sv, common, items } */
+/** Lịch thi — API: schedule-group */
 export default function StudentExams() {
   const { data, loading, error, reload } = useStudentGroup("schedule");
   const [q, setQ] = useState("");
-  const group = useMemo(() => filterGroup(data, q), [data, q]);
+
+  // Bọc mảng danh_sach_mon_thi vào { common, items }
+  const group = useMemo(
+    () => filterGroup({ common: {}, items: data?.danh_sach_mon_thi || [] }, q),
+    [data, q],
+  );
 
   return (
     <div className="page sp-exams">

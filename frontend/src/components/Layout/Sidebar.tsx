@@ -2,7 +2,7 @@ import { NavLink, Link } from "react-router-dom";
 import { Bot, X, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { menus, sidebarTitle } from "./menus";
-import logo from "../../assets/icons/logo-sidebar.png";
+import logo from "../../assets/icons/logo-side.png";
 
 // Import 3 ảnh đại diện mẫu cho 3 role (Bạn có thể thay thế đường dẫn ảnh thực tế của bạn ở đây)
 // import adminAvatarImg from "../../assets/icons/admin.png";

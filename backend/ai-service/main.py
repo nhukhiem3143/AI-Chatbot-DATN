@@ -135,45 +135,29 @@ def stream_llm_messages(messages: list) -> Generator[str, None, None]:
 # LỚP 1: HÀM LẤY SNAPSHOT NHỎ (CACHE REDIS)
 # ==========================================
 def fetch_snapshot(ma_sv: str) -> Optional[dict]:
-    """Lấy dữ liệu cơ bản của SV, rút gọn ~300-500 token, cache 15 phút"""
+    """Lấy dữ liệu tổng hợp (Rich Snapshot) của SV, rút gọn ~800 token, cache 15 phút"""
     if not ma_sv:
         return None
         
     cache_key = f"snapshot:{ma_sv}"
     cached = get_cached_sql(cache_key)
     if cached is not None:
-        print(f"✅ [Cache HIT] Snapshot của {ma_sv}")
+        print(f"✅ [Cache HIT] Rich Snapshot của {ma_sv}")
         return cached
     
     try:
-        # Gọi song song 2 API nhóm để lấy dữ liệu cơ bản
-        r_academic = requests.get(f"{DATA_SERVICE_URL}/student/{ma_sv}/academic-group", timeout=5).json().get("data", {})
-        r_profile = requests.get(f"{DATA_SERVICE_URL}/student/{ma_sv}/profile-group", timeout=5).json().get("data", {})
+        # Gọi API rich-snapshot mới của Node.js
+        res = requests.get(f"{DATA_SERVICE_URL}/student/{ma_sv}/rich-snapshot", timeout=5)
+        res.raise_for_status()
+        snapshot = res.json().get("data", None)
         
-        overview = r_academic.get("overview") or {}
-        warning = r_academic.get("warning") or {}
-        graduation = r_academic.get("graduation") or {}
-        details = r_profile.get("details") or {}
-
-        snapshot = {
-            "ma_sv": ma_sv,
-            "ho_ten": details.get("ho_ten"),
-            "ma_ctdt": details.get("ma_ctdt"),
-            "gpa_tich_luy": overview.get("gpa_tich_luy"),
-            "gpa_hoc_ky_gan_nhat": overview.get("gpa_hoc_ky_gan_nhat"),
-            "tin_chi_da_dat": overview.get("tin_chi_da_dat"),
-            "tin_chi_con_lai": graduation.get("tin_chi_con_lai"),
-            "xep_loai": overview.get("xep_loai_hoc_luc"),
-            "muc_canh_bao": warning.get("muc_canh_bao"),
-            "tong_mon_no": warning.get("tong_mon_no"),
-            "nam_du_kien_tn": graduation.get("nam_du_kien_tot_nghiep")
-        }
-        
-        # Cache 15 phút
-        set_cached_sql(cache_key, snapshot, ttl=900)
+        # Cache 15 phút (900s)
+        if snapshot:
+            set_cached_sql(cache_key, snapshot, ttl=900)
+            
         return snapshot
     except Exception as e:
-        print(f"⚠ Lỗi lấy snapshot cho {ma_sv}: {e}")
+        print(f"⚠ Lỗi lấy rich snapshot cho {ma_sv}: {e}")
         return None
 
 # ==========================================
