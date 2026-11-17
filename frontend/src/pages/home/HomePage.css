@@ -18,6 +18,8 @@
   height: 65px; /* Tăng chiều cao logo lên cho giống ảnh mẫu */
   width: auto;
   object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
 }
 .etali-titles {
   display: flex;
@@ -137,6 +139,8 @@
   height: 100%;
   object-fit: cover; /* Đảm bảo ảnh phủ kín khung không bị méo */
   display: block;
+  user-select: none;
+  -webkit-user-drag: none;
 }
 
 .float-chip {
@@ -338,9 +342,7 @@
   }
 
   .hero {
-    .hero {
-      padding: 16px 0 60px;
-    }
+    padding: 16px 0 60px;
   }
   .hero-grid {
     padding-left: 16px;

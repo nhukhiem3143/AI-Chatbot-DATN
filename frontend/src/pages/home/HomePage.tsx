@@ -83,7 +83,13 @@ export default function HomePage() {
       {/* Dải Logo ETALI dưới Header */}
       <div className="etali-strip">
         <div className="container etali-strip-inner">
-          <img src={etaliLogo} alt="ETALI Logo" className="etali-logo" />
+          <img
+            src={etaliLogo}
+            alt="ETALI Logo"
+            className="etali-logo"
+            draggable={false}
+            onDragStart={(e) => e.preventDefault()}
+          />
 
           <div className="etali-titles">
             <h2>TRƯỜNG ĐẠI HỌC KỸ THUẬT CÔNG NGHIỆP</h2>
@@ -120,7 +126,12 @@ export default function HomePage() {
           <div className="hero-art" aria-hidden>
             {/* SỬA ĐỔI: Thay SVG bằng thẻ img với ảnh thật */}
             <div className="campus">
-              <img src={campusImg} alt="Trường Đại học Kỹ thuật Công nghiệp" />
+              <img
+                src={campusImg}
+                alt="Trường Đại học Kỹ thuật Công nghiệp"
+                draggable={false}
+                onDragStart={(e) => e.preventDefault()}
+              />
             </div>
 
             {/* Vẫn giữ nguyên các thẻ lơ lửng */}
