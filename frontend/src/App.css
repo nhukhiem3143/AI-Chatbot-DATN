@@ -970,3 +970,63 @@
     font-size: 28px;
   }
 }
+/* =========================================
+   MOBILE NAV DROPDOWN (Dành cho trang Public)
+   ========================================= */
+.mobile-nav-dropdown {
+  display: none; /* Ẩn mặc định trên desktop */
+}
+
+@media (max-width: 960px) {
+  /* Hiển thị nút 3 gạch trên mobile cho cả public */
+  .header-menu {
+    display: inline-grid;
+  }
+
+  /* Style cho menu xổ xuống */
+  .mobile-nav-dropdown {
+    display: flex;
+    flex-direction: column;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05);
+    padding: 12px 16px;
+    gap: 4px;
+    z-index: 40;
+    animation: slideDown 0.2s ease-out;
+  }
+
+  .mobile-nav-dropdown a {
+    padding: 12px 16px;
+    border-radius: 10px;
+    color: #334155;
+    font-weight: 500;
+    font-size: 15px;
+    text-decoration: none;
+  }
+
+  .mobile-nav-dropdown a:hover {
+    background: #f1f5f9;
+  }
+
+  .mobile-nav-dropdown a.active {
+    background: #e3ecfd; /* Màu nền xanh nhạt */
+    color: #2f5bea; /* Màu chữ xanh đậm */
+    font-weight: 600;
+  }
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

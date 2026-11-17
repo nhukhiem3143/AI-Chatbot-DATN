@@ -55,13 +55,41 @@ export default function ChatPage({ testMode = false }: { testMode?: boolean }) {
   const [showHistory, setShowHistory] = useState(false);
   const [sound, setSound] = useState(isSoundOn());
   const endRef = useRef<HTMLDivElement>(null);
+  const threadRef = useRef<HTMLDivElement>(null); // <-- THÊM DÒNG NÀY
+  const lastBotIdRef = useRef<string | null>(null);
 
   const firstName = user?.name.split(" ").slice(-1)[0] ?? "bạn";
   const initial = firstName[0] ?? "B";
   const empty = chat.messages.length === 0;
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    if (!threadRef.current) return;
+
+    const lastMessage = chat.messages[chat.messages.length - 1];
+    if (!lastMessage) return;
+
+    // Kiểm tra xem có phải thiết bị di động không
+    const isMobile = window.matchMedia("(pointer: coarse)").matches;
+
+    if (isMobile) {
+      // --- LOGIC DÀNH RIÊNG CHO MOBILE ---
+      if (lastMessage.role === "user") {
+        endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+        lastBotIdRef.current = null;
+      } else if (lastMessage.role === "bot" || lastMessage.role === "advisor") {
+        if (lastMessage.id !== lastBotIdRef.current) {
+          lastBotIdRef.current = lastMessage.id;
+
+          const latestEl = threadRef.current.querySelector(".is-latest");
+          if (latestEl) {
+            latestEl.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        }
+      }
+    } else {
+      // --- LOGIC DÀNH CHO MÁY TÍNH (PC) ---
+      endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    }
   }, [chat.messages, chat.typing, chat.activeId]);
 
   const groups = (["Hôm nay", "Tuần trước"] as const)
@@ -171,11 +199,12 @@ export default function ChatPage({ testMode = false }: { testMode?: boolean }) {
             </div>
           ) : (
             <div className="chat-thread">
-              {chat.messages.map((m) => (
+              {chat.messages.map((m, index) => (
                 <MessageBubble
                   key={m.id}
                   msg={m}
                   userInitial={initial}
+                  isLatest={index === chat.messages.length - 1}
                   onRate={chat.rate}
                   onEscalate={chat.escalate}
                   onSuggest={chat.send}

@@ -29,3 +29,5 @@
 2026-11-15T13:45:56,học kỳ 4 tôi đang học những môn gì,tu_van_hoc_tap,0.3239,tra_tin_chi,0.147,superclass personal conf 0.46 < 0.55,
 2026-11-15T13:52:28,các môn đang học lỳ này,tra_lich_hoc,0.2703,tu_van_hoc_tap,0.2543,superclass personal conf 0.55 < 0.55,
 2026-11-16T08:30:34,tôi đang nợ những môn nào,tu_van_hoc_tap,0.2339,tra_tin_chi,0.232,superclass personal conf 0.48 < 0.55,
+2026-11-17T17:08:33,Ngưỡng đầu vào là gì?,rag_quy_che_dao_tao,0.2615,ngoai_pham_vi,0.2103,superclass rag conf 0.40 < 0.42,
+2026-11-17T17:53:41,Ngưỡng đầu vào là gì?,rag_quy_che_dao_tao,0.2615,ngoai_pham_vi,0.2103,superclass rag conf 0.40 < 0.42,

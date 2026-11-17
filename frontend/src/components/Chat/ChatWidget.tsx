@@ -64,14 +64,48 @@ export default function ChatWidget({ role, defaultOpen = false }: Props) {
   });
 
   const bodyRef = useRef<HTMLDivElement>(null);
+  const lastBotIdRef = useRef<string | null>(null);
   const sendRef = useRef(chat.send);
   sendRef.current = chat.send;
 
   useEffect(() => {
-    bodyRef.current?.scrollTo({
-      top: bodyRef.current.scrollHeight,
-      behavior: "smooth",
-    });
+    if (!bodyRef.current) return;
+
+    const lastMessage = chat.messages[chat.messages.length - 1];
+    if (!lastMessage) return;
+
+    // Kiểm tra xem có phải thiết bị di động không
+    const isMobile = window.matchMedia("(pointer: coarse)").matches;
+
+    if (isMobile) {
+      // --- LOGIC DÀNH RIÊNG CHO MOBILE ---
+      if (lastMessage.role === "user") {
+        // User vừa gửi -> Cuộn xuống đáy
+        bodyRef.current.scrollTo({
+          top: bodyRef.current.scrollHeight,
+          behavior: "smooth",
+        });
+        lastBotIdRef.current = null;
+      } else if (lastMessage.role === "bot" || lastMessage.role === "advisor") {
+        // Bot vừa bắt đầu trả lời -> Nhảy lên ĐẦU tin nhắn Bot
+        if (lastMessage.id !== lastBotIdRef.current) {
+          lastBotIdRef.current = lastMessage.id;
+
+          const latestEl = bodyRef.current.querySelector(".is-latest");
+          if (latestEl) {
+            latestEl.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        }
+        // Trong lúc stream (id trùng), không làm gì cả để màn hình đứng yên
+      }
+    } else {
+      // --- LOGIC DÀNH CHO MÁY TÍNH (PC) ---
+      // Luôn cuộn xuống đáy mỗi khi có tin nhắn mới hoặc đang stream
+      bodyRef.current.scrollTo({
+        top: bodyRef.current.scrollHeight,
+        behavior: "smooth",
+      });
+    }
   }, [chat.messages, chat.typing, open]);
 
   useEffect(() => {
@@ -131,11 +165,12 @@ export default function ChatWidget({ role, defaultOpen = false }: Props) {
           </header>
 
           <div className="widget-body" ref={bodyRef}>
-            {chat.messages.map((m) => (
+            {chat.messages.map((m, index) => (
               <MessageBubble
                 key={m.id}
                 msg={m}
                 compact
+                isLatest={index === chat.messages.length - 1}
                 canEscalate={activeRole !== "guest"}
                 onRate={chat.rate}
                 onEscalate={chat.escalate}

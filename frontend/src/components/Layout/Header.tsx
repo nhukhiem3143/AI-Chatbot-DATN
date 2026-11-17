@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
-import { Bell, ChevronDown, LayoutDashboard, LogOut, Menu } from "lucide-react";
+import { Link, NavLink, useNavigate, useLocation } from "react-router-dom"; // Thêm useLocation
+import {
+  Bell,
+  ChevronDown,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  X,
+} from "lucide-react"; // Thêm icon X
 import { useAuth } from "../../context/AuthContext";
 import { roleHome, roleLabel } from "./menus";
 import { SITE } from "../../config";
@@ -33,9 +40,13 @@ const publicLinks = [
 export default function Header({ variant, onMenuClick }: Props) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const [open, setOpen] = useState(false);
+  const location = useLocation(); // Lấy thông tin URL hiện tại
+
+  const [open, setOpen] = useState(false); // Quản lý dropdown user
+  const [mobileOpen, setMobileOpen] = useState(false); // Quản lý menu 3 gạch trên mobile
   const ref = useRef<HTMLDivElement>(null);
 
+  // Đóng dropdown user khi click ra ngoài
   useEffect(() => {
     const close = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node))
@@ -44,6 +55,11 @@ export default function Header({ variant, onMenuClick }: Props) {
     document.addEventListener("mousedown", close);
     return () => document.removeEventListener("mousedown", close);
   }, []);
+
+  // Tự động đóng menu mobile khi chuyển trang hoặc cuộn đến section khác
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [location.pathname, location.hash]);
 
   const initials = user?.name.split(" ").slice(-1)[0]?.[0] ?? "U";
   const userAvatarUrl = user
@@ -55,13 +71,20 @@ export default function Header({ variant, onMenuClick }: Props) {
       <div
         className={`header-inner ${variant === "public" ? "container" : ""}`}
       >
-        {variant === "app" && (
+        {/* NÚT 3 GẠCH: Hiển thị cho cả App và Public */}
+        {(variant === "app" || variant === "public") && (
           <button
             className="btn-icon header-menu"
-            onClick={onMenuClick}
+            onClick={() => {
+              if (variant === "app" && onMenuClick) {
+                onMenuClick();
+              } else {
+                setMobileOpen(!mobileOpen);
+              }
+            }}
             aria-label="Mở menu"
           >
-            <Menu size={20} />
+            {mobileOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
         )}
 
@@ -86,6 +109,7 @@ export default function Header({ variant, onMenuClick }: Props) {
           </span>
         </Link>
 
+        {/* MENU NGANG (Chỉ hiển thị trên Desktop) */}
         {variant === "public" && (
           <nav className="header-nav">
             {publicLinks.map((l) =>
@@ -178,6 +202,27 @@ export default function Header({ variant, onMenuClick }: Props) {
           </>
         )}
       </div>
+
+      {/* MENU XỔ XUỐNG TRÊN MOBILE (Chỉ dành cho Public) */}
+      {variant === "public" && mobileOpen && (
+        <div className="mobile-nav-dropdown">
+          {publicLinks.map((l) =>
+            l.router ? (
+              <NavLink
+                key={l.to}
+                to={l.to}
+                className={({ isActive }) => (isActive ? "active" : "")}
+              >
+                {l.label}
+              </NavLink>
+            ) : (
+              <Link key={l.to} to={l.to}>
+                {l.label}
+              </Link>
+            ),
+          )}
+        </div>
+      )}
     </header>
   );
 }

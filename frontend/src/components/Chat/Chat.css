@@ -30,6 +30,7 @@
     -apple-system,
     "Segoe UI",
     sans-serif;
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 /* ---------- Nút gợi ý ---------- */
@@ -180,6 +181,8 @@
   font-size: 15px;
   color: var(--c-ink);
   overflow-wrap: anywhere;
+  contain: content;
+  transform: translateZ(0);
 }
 .bubble p + p {
   margin-top: 6px;
@@ -601,6 +604,7 @@
   align-items: center;
   gap: 12px;
   padding: 16px;
+  flex-shrink: 0;
   background: linear-gradient(135deg, #e9e4ff, #cfe0ff);
   color: #1b2559;
 }
@@ -659,6 +663,9 @@
   padding: 22px 14px 4px;
   background: #fff;
   box-shadow: inset 0 8px 10px -10px rgba(0, 0, 0, 0.12);
+  /* Thêm 2 dòng này để chống giật lag khi stream text */
+  overflow-anchor: none;
+  -webkit-overflow-scrolling: touch;
 }
 .widget .msg {
   gap: 8px;
@@ -780,8 +787,11 @@
     right: 8px;
     bottom: 8px;
     width: calc(100vw - 16px);
+    /* Dùng dvh để tự động trừ đi thanh địa chỉ của trình duyệt mobile */
+    height: calc(100dvh - 16px);
+    max-height: calc(100dvh - 16px);
+    /* Thêm fallback cho trình duyệt cũ */
     height: calc(100vh - 16px);
-    max-height: none;
   }
 }
 
@@ -1069,5 +1079,20 @@
     box-shadow:
       0 4px 12px rgba(91, 141, 239, 0.3),
       0 0 0 12px rgba(91, 141, 239, 0);
+  }
+}
+/* Tối ưu hiệu năng cho thiết bị cảm ứng (Mobile/Tablet) */
+@media (pointer: coarse) {
+  .widget .msg {
+    /* Trình duyệt sẽ bỏ qua việc render các tin nhắn cũ nằm ngoài màn hình */
+    content-visibility: auto;
+    /* Ước lượng chiều cao tin nhắn để tránh thanh cuộn bị nhảy */
+    contain-intrinsic-size: auto 150px;
+  }
+}
+/* Chỉ tắt animation trên thiết bị cảm ứng (Mobile/Tablet) */
+@media (pointer: coarse) {
+  .msg {
+    animation: none !important;
   }
 }
