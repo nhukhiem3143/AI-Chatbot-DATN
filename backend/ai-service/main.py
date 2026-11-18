@@ -7,7 +7,8 @@ import re
 import threading
 from datetime import datetime
 from typing import Generator, List, Optional
-import yaml  
+import yaml
+import time 
 import requests
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.exceptions import RequestValidationError
@@ -589,51 +590,218 @@ def load_reranker_model():
             raise HTTPException(status_code=500, detail=f"Không thể load model: {str(e)}")
 
 # --- API Test RAG (Cập nhật) ---
-# (Nếu trong main.py chưa có API này, bạn thêm vào. Nếu có rồi thì sửa lại theo mẫu)
 @app.post("/api/admin/test/rag")
 def test_rag(req: RagTestRequest):
+    t_start = time.time()
+    
+    # 1. Xử lý query
+    t0 = time.time()
+    clean_q = ai_engine.clean_input(req.query)
+    search_q = ai_engine.enhance_query(clean_q)
+    t_query = (time.time() - t0) * 1000
+
+    # 2. Chroma Search
+    t0 = time.time()
+    try:
+        results = ai_engine.db.similarity_search_with_score(search_q, k=ai_engine.SIMILARITY_TOP_K)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Lỗi ChromaDB: {str(e)}")
+    t_chroma = (time.time() - t0) * 1000
+
+    pre_rerank = []
+    for doc, score in results:
+        pre_rerank.append({
+            "source": doc.metadata.get("Key", "Không rõ"),
+            "content": doc.page_content,
+            "score": float(score)
+        })
+
+    # 3. Rerank
+    t_rerank = 0
+    post_rerank = []
+    if req.use_rerank and _reranker_model is not None:
+        t0 = time.time()
+        pairs = [(req.query, doc.page_content) for doc, _ in results]
+        rerank_scores = _reranker_model.predict(pairs)
+        ranked_results = sorted(zip(results, rerank_scores), key=lambda x: x[1], reverse=True)
+        t_rerank = (time.time() - t0) * 1000
+        
+        for (doc, old_score), new_score in ranked_results:
+            post_rerank.append({
+                "source": doc.metadata.get("Key", "Không rõ"),
+                "content": doc.page_content,
+                "chroma_score": float(old_score),
+                "rerank_score": float(new_score)
+            })
+    else:
+        # Nếu không bật rerank, post_rerank giữ nguyên thứ tự chroma
+        for doc, score in results:
+            post_rerank.append({
+                "source": doc.metadata.get("Key", "Không rõ"),
+                "content": doc.page_content,
+                "chroma_score": float(score),
+                "rerank_score": float(score)
+            })
+
+    # 4. Gom nhóm lấy full document (Top K)
+    t0 = time.time()
+    matched_keys = list(dict.fromkeys(
+        d["source"] for d in post_rerank if d["source"] != "Không rõ"
+    ))
+    
+    final_docs = []
+    for key in matched_keys:
+        doc = ai_engine._fetch_full_doc(key, use_cache=False)
+        if doc:
+            final_docs.append(doc)
+    final_docs = final_docs[:ai_engine.RERANK_TOP_K]
+    t_fetch = (time.time() - t0) * 1000
+
+    # 5. Build Context
+    t0 = time.time()
+    ctx = ""
+    for i, doc in enumerate(final_docs, 1):
+        ctx += f"\n[Đoạn {i} | Chủ đề: {doc['key']}]\n{doc['content']}\n"
+    t_build = (time.time() - t0) * 1000
+
+    t_total = (time.time() - t_start) * 1000
+
+    return {
+        "query": req.query,
+        "enhanced_query": search_q,
+        "pre_rerank_results": pre_rerank,
+        "post_rerank_results": post_rerank[:ai_engine.RERANK_TOP_K], # Chỉ trả về top 5 sau rerank
+        "final_context": ctx,
+        "timings": {
+            "query_processing_ms": round(t_query, 2),
+            "chroma_search_ms": round(t_chroma, 2),
+            "rerank_ms": round(t_rerank, 2),
+            "fetch_docs_ms": round(t_fetch, 2),
+            "build_context_ms": round(t_build, 2),
+            "total_ms": round(t_total, 2)
+        }
+    }
+
+
+# Kiểm thử sql
+class RouteTestRequest(BaseModel):
+    question: str
+    ma_sv: str = ""
+
+@app.post("/api/admin/test/sql")
+def test_route_api(req: RouteTestRequest):
     import time
     start_time = time.time()
     
-    # 1. Lấy kết quả từ ChromaDB
-    clean_q = ai_engine.clean_input(req.query)
-    search_q = ai_engine.enhance_query(clean_q)
+    # Lấy mã SV (nếu có thì coi như đã login)
+    history = []
+    logged_in = bool(req.ma_sv)
     
-    try:
-        results = ai_engine.db.similarity_search_with_score(search_q, k=20)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Lỗi query ChromaDB: {str(e)}")
+    # 1. GỌI HÀM LÕI CỦA INTENT-SERVICE (Giống hệt Chatbot thật)
+    route_out = call_intent(req.question, logged_in, history)
+    
+    action = route_out.get("action")
+    api_group = route_out.get("api_group")
+    
+    use_cache = ENABLE_CACHE_HYBRID if (api_group and req.ma_sv) else True
+    
+    # 2. GỌI HÀM LÕI LẤY DATA TỪ NODE.JS (Giống hệt hàm dispatch)
+    snapshot_data = fetch_snapshot(req.ma_sv) if req.ma_sv else None
+    
+    sql_data = None
+    api_url = "Không gọi API (Bot trả lời bằng RAG hoặc từ chối)"
+    
+    if action in ("sql", "hybrid") and api_group and req.ma_sv:
+        # Gọi API nhóm (Điểm, Lịch thi...)
+        api_url = f"{DATA_SERVICE_URL}/student/{req.ma_sv}/{api_group}"
+        sql_data = fetch_student_group_data(req.ma_sv, api_group, use_cache=use_cache)
+    elif snapshot_data:
+        # Gọi API Rich Snapshot (Tổng hợp)
+        api_url = f"{DATA_SERVICE_URL}/student/{req.ma_sv}/rich-snapshot"
+
+    # 3. GỌI HÀM LÕI RAG CỦA AI_ENGINE (Lấy context thật)
+    # Bỏ comment dòng dưới nếu bạn muốn trang Test SQL cũng lấy luôn cả Context RAG
+    # rag_context = ai_engine.get_rag_context(req.question, use_cache=use_cache)
         
-    # 2. Nếu bật Rerank
-    if req.use_rerank and _reranker_model is not None:
-        pairs = [(req.query, doc.page_content) for doc, _ in results]
-        rerank_scores = _reranker_model.predict(pairs)
-        
-        # Sắp xếp lại theo điểm Rerank
-        ranked_results = sorted(zip(results, rerank_scores), key=lambda x: x[1], reverse=True)
-        
-        # Lấy top 5
-        final_results = []
-        for i, ((doc, old_score), new_score) in enumerate(ranked_results[:5]):
-            final_results.append({
-                "source": doc.metadata.get("Key", "Không rõ"),
-                "content": doc.page_content,
-                "score": float(new_score),
-                "method": "Rerank"
-            })
-    else:
-        # Không bật rerank, lấy top 5 mặc định theo Chroma Score
-        final_results = []
-        for doc, score in results[:5]:
-            final_results.append({
-                "source": doc.metadata.get("Key", "Không rõ"),
-                "content": doc.page_content,
-                "score": float(score),
-                "method": "Vector Search"
-            })
-            
-    execution_time = (time.time() - start_time) * 1000
+    exec_time = (time.time() - start_time) * 1000
+    
     return {
-        "results": final_results,
-        "execution_time_ms": round(execution_time, 2)
+        "question": req.question,
+        "route_info": route_out, # Trả về toàn bộ kết quả phân tích của Intent Service
+        "api_url": api_url,
+        "data": sql_data or snapshot_data,
+        "execution_time_ms": round(exec_time, 2)
     }
+    
+# Đánh giá bot
+# ================================================================ ĐÁNH GIÁ CHATBOT
+EVAL_FILE = os.path.join(os.path.dirname(__file__), "evaluations.json")
+
+class EvalGenerateRequest(BaseModel):
+    question: str
+
+class EvalSaveRequest(BaseModel):
+    question: str
+    answer: str
+    context: str
+    score: int
+    feedback: str = ""
+
+@app.post("/api/admin/evaluate/generate")
+def evaluate_generate(req: EvalGenerateRequest):
+    """Sinh câu trả lời của Bot kèm Context để Admin đánh giá"""
+    # 1. Lấy RAG Context
+    rag_context = ai_engine.get_rag_context(req.question, use_cache=False)
+    
+    # 2. Gọi LLM sinh câu trả lời (gom các chunk stream lại thành 1 chuỗi)
+    # Lưu ý: Giả sử hàm ask_bot_hybrid_stream của bạn nhận các tham số này
+    answer_chunks = []
+    for chunk in ai_engine.ask_bot_hybrid_stream(
+        user_question=req.question,
+        sql_data=None,
+        snapshot_data=None,
+        rag_context=rag_context,
+        chat_history=""
+    ):
+        answer_chunks.append(chunk)
+    
+    answer = "".join(answer_chunks)
+    
+    return {
+        "answer": answer,
+        "context": rag_context
+    }
+
+@app.get("/api/admin/evaluate/list")
+def evaluate_list():
+    """Lấy lịch sử đánh giá"""
+    if not os.path.exists(EVAL_FILE):
+        return []
+    try:
+        with open(EVAL_FILE, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return []
+
+@app.post("/api/admin/evaluate/save")
+def evaluate_save(req: EvalSaveRequest):
+    """Lưu kết quả đánh giá"""
+    history = evaluate_list()
+    new_eval = {
+        "id": str(int(time.time() * 1000)),
+        "timestamp": datetime.now().strftime("%d/%m/%Y %H:%M:%S"),
+        "question": req.question,
+        "answer": req.answer,
+        "context": req.context,
+        "score": req.score,
+        "feedback": req.feedback
+    }
+    history.insert(0, new_eval) # Đưa lên đầu
+    
+    # Giới hạn lưu 500 bản ghi gần nhất để file không quá nặng
+    history = history[:500] 
+    
+    with open(EVAL_FILE, "w", encoding="utf-8") as f:
+        json.dump(history, f, ensure_ascii=False, indent=2)
+        
+    return {"success": True, "message": "Đã lưu đánh giá"}

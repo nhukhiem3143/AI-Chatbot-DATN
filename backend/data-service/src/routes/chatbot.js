@@ -7,6 +7,8 @@ const examService = require('../services/examService');
 const chatService = require('../services/chatService');
 const AI_SERVICE_URL = process.env.AI_SERVICE_URL || 'http://ai-service:8000';
 
+const apiLogger = require('../middleware/apiLogger'); 
+router.use(apiLogger);
 // ─────────────────────────────────────────────────────────────────────────────
 // HELPER GỌN PAYLOAD CHO API NHÓM (chỉ dùng ở section 6; service & endpoint lẻ không đổi)
 // Nguyên tắc: KHÔNG xóa dữ liệu. Chỉ gom phần KHÔNG ĐỔI (lặp y nguyên) lên một chỗ.

@@ -1,6 +1,5 @@
 const BASE: string = import.meta.env.VITE_API_URL ?? "/api";
-const AI_BASE: string = import.meta.env.VITE_AI_URL || "http://localhost:8000";
-
+const AI_BASE: string = import.meta.env.VITE_AI_URL || "/ai-api";
 export class ApiError extends Error {
   status: number;
   body?: unknown;

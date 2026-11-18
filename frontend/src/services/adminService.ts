@@ -137,16 +137,49 @@ export const adminService = {
       use_rerank: useRerank,
     }),
 
-  testSql: (query: string) =>
-    aiApiClient.post<SqlTestResponse>("/api/admin/test/sql", { query }),
+  testSql: (question: string, ma_sv: string = "") =>
+    aiApiClient.post<SqlTestResponse>("/api/admin/test/sql", {
+      question,
+      ma_sv,
+    }),
 
   loadReranker: () =>
     aiApiClient.post<{ success: boolean; message: string }>(
       "/api/admin/load-reranker",
     ),
 
-  // testSql: (query: string) =>
-  //   apiClient.post<SqlTestResponse>("/admin/test/sql", { query }),
+  // Thêm vào object adminService
+  evaluateGenerate: (question: string) =>
+    aiApiClient.post<{ answer: string; context: string }>(
+      "/api/admin/evaluate/generate",
+      { question },
+    ),
+
+  evaluateSave: (data: {
+    question: string;
+    answer: string;
+    context: string;
+    score: number;
+    feedback: string;
+  }) =>
+    aiApiClient.post<{ success: boolean; message: string }>(
+      "/api/admin/evaluate/save",
+      data,
+    ),
+
+  evaluateList: () => aiApiClient.get<any[]>("/api/admin/evaluate/list"),
+
+  // Thêm vào object adminService:
+  // Quản lý Sinh viên
+  listStudents: () => apiClient.get<any[]>("/admin/students"),
+
+  // Quản lý Người dùng
+  listUsers: () => apiClient.get<any[]>("/admin/users"),
+  updateUserStatus: (id: string, is_active: number) =>
+    apiClient.put<void>(`/admin/users/${id}/status`, { is_active }),
+
+  // Nhật ký (Logs)
+  listLogs: () => apiClient.get<any[]>("/admin/logs"),
 
   /* ---------- Điểm ---------- */
   listGrades: () => apiClient.get<StudentGrade[]>("/admin/grades"),

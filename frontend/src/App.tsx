@@ -17,11 +17,14 @@ import ChatPage from "./pages/bot/ChatPage";
 import AdvisorInbox from "./pages/advisor/AdvisorInbox";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminPage from "./pages/admin/AdminPage";
-import QuanLyDiem from "./pages/admin/QuanLyDiem";
 import BotConfigPage from "./pages/admin/BotConfigPage";
 import PlaceholderPage from "./pages/PlaceholderPage";
 import TestRagPage from "./pages/admin/TestRagPage";
-// import TestSqlPage from "./pages/admin/TestSqlPage";
+import TestSqlPage from "./pages/admin/TestSqlPage";
+import EvaluatePage from "./pages/admin/EvaluatePage";
+import AdminStudentsPage from "./pages/admin/AdminStudentsPage";
+import AdminUsersPage from "./pages/admin/AdminUsersPage";
+import AdminLogsPage from "./pages/admin/AdminLogsPage";
 import "./App.css";
 
 export default function App() {
@@ -63,11 +66,14 @@ export default function App() {
         <Route path="admin" element={<AppLayout />}>
           <Route index element={<AdminDashboard />} />
           <Route path="docs" element={<AdminPage />} />
-          <Route path="grades" element={<QuanLyDiem />} />
           <Route path="settings" element={<BotConfigPage />} />
           <Route path="test-bot" element={<ChatPage testMode />} />
           <Route path="/admin/test-rag" element={<TestRagPage />} />
-          {/* <Route path="/admin/test-sql" element={<TestSqlPage />} /> */}
+          <Route path="test-sql" element={<TestSqlPage />} />
+          <Route path="evaluate" element={<EvaluatePage />} />
+          <Route path="students" element={<AdminStudentsPage />} />
+          <Route path="users" element={<AdminUsersPage />} />
+          <Route path="logs" element={<AdminLogsPage />} />
           <Route path="*" element={<PlaceholderPage />} />
         </Route>
       </Route>

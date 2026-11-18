@@ -102,6 +102,7 @@ services:
       REDIS_PASSWORD: rootpass # <-- THÊM DÒNG NÀY ĐỂ KẾT NỐI ĐƯỢC REDIS
     volumes:
       - ./backend/ai-service:/app
+      - ./backend/ai-service/evaluations.json:/app/evaluations.json
       - ./backend/rag-service/chroma-db:/app/chroma-db
       - ./backend/intent-service/config:/app/intent-config
       - hf_cache:/root/.cache/huggingface
@@ -199,7 +200,7 @@ services:
     build:
       context: ./frontend
       args:
-        VITE_AI_URL: "http://localhost:8000"
+        VITE_AI_URL: ""
     ports: ["${FRONTEND_PORT:-5173}:80"]
     restart: unless-stopped
 

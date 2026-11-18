@@ -182,25 +182,39 @@ export interface BotConfigData {
   responses: BotResponses;
 }
 
-/* ---------- Kiểm thử RAG & SQL ---------- */
-export interface RagChunkResult {
-  id: string;
+export interface RagChunk {
+  source: string;
   content: string;
-  source: string; // Tên file
-  score: number; // Điểm tương đồng
-  method: "vector" | "bm25" | "rerank"; // Phương pháp tìm kiếm
+  score?: number; // Dùng cho pre-rerank
+  chroma_score?: number; // Dùng cho post-rerank
+  rerank_score?: number; // Dùng cho post-rerank
 }
 
 export interface RagTestResponse {
   query: string;
-  results: RagChunkResult[];
-  execution_time_ms: number;
+  enhanced_query: string;
+  pre_rerank_results: RagChunk[];
+  post_rerank_results: RagChunk[];
+  final_context: string;
+  timings: {
+    query_processing_ms: number;
+    chroma_search_ms: number;
+    rerank_ms: number;
+    fetch_docs_ms: number;
+    build_context_ms: number;
+    total_ms: number;
+  };
 }
 
 export interface SqlTestResponse {
-  query: string;
-  intent: string; // Ví dụ: "Tra cứu điểm", "Hỏi quy chế"
-  generated_sql: string; // Câu lệnh SQL thực tế bot sinh ra
-  raw_data: Record<string, any>[]; // Kết quả thô từ DB
+  question: string;
+  route_info: {
+    intent: string;
+    route: string;
+    action: string;
+    api_group?: string;
+  };
+  api_url: string;
+  data: any;
   execution_time_ms: number;
 }
