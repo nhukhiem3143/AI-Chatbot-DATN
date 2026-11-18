@@ -199,7 +199,7 @@ services:
     build:
       context: ./frontend
       args:
-        VITE_AI_URL: ""
+        VITE_AI_URL: "http://localhost:8000"
     ports: ["${FRONTEND_PORT:-5173}:80"]
     restart: unless-stopped
 

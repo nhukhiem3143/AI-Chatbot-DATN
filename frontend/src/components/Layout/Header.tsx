@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, NavLink, useNavigate, useLocation } from "react-router-dom"; // Thêm useLocation
+import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
 import {
   Bell,
   ChevronDown,
@@ -7,13 +7,13 @@ import {
   LogOut,
   Menu,
   X,
-} from "lucide-react"; // Thêm icon X
+} from "lucide-react";
+import { createPortal } from "react-dom";
 import { useAuth } from "../../context/AuthContext";
 import { roleHome, roleLabel } from "./menus";
 import { SITE } from "../../config";
 import logo from "../../assets/icons/logo-tnut.png";
 
-// Import 3 ảnh đại diện mẫu cho 3 role ở Header
 import adminAvatarImg from "../../assets/icons/admin.png";
 import advisorAvatarImg from "../../assets/icons/co-van.png";
 import studentAvatarImg from "../../assets/icons/sinh-vien.png";
@@ -40,25 +40,62 @@ const publicLinks = [
 export default function Header({ variant, onMenuClick }: Props) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation(); // Lấy thông tin URL hiện tại
+  const location = useLocation();
 
-  const [open, setOpen] = useState(false); // Quản lý dropdown user
-  const [mobileOpen, setMobileOpen] = useState(false); // Quản lý menu 3 gạch trên mobile
-  const ref = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false); // dropdown user
+  const [mobileOpen, setMobileOpen] = useState(false); // menu mobile
+  const [pos, setPos] = useState({ top: 0, right: 0 }); // vị trí dropdown
 
-  // Đóng dropdown user khi click ra ngoài
+  const ref = useRef<HTMLDivElement>(null); // vùng nút user
+  const dropdownRef = useRef<HTMLDivElement>(null); // dropdown (nằm trong portal)
+
+  // Tính vị trí dropdown dựa trên nút user
+  const updatePos = () => {
+    if (!ref.current) return;
+    const rect = ref.current.getBoundingClientRect();
+    setPos({
+      top: rect.bottom + 8,
+      right: window.innerWidth - rect.right,
+    });
+  };
+
+  // Đóng dropdown khi click ra ngoài (kiểm tra cả nút lẫn dropdown)
   useEffect(() => {
     const close = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node))
-        setOpen(false);
+      const target = e.target as Node;
+      const insideTrigger = ref.current?.contains(target);
+      const insideDropdown = dropdownRef.current?.contains(target);
+      if (!insideTrigger && !insideDropdown) setOpen(false);
     };
     document.addEventListener("mousedown", close);
     return () => document.removeEventListener("mousedown", close);
   }, []);
 
-  // Tự động đóng menu mobile khi chuyển trang hoặc cuộn đến section khác
+  // Khi dropdown mở: bám theo nút khi cuộn/resize, đóng bằng phím Escape
+  useEffect(() => {
+    if (!open) return;
+
+    updatePos();
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+
+    window.addEventListener("resize", updatePos);
+    window.addEventListener("scroll", updatePos, true);
+    document.addEventListener("keydown", onKey);
+
+    return () => {
+      window.removeEventListener("resize", updatePos);
+      window.removeEventListener("scroll", updatePos, true);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  // Đóng menu khi chuyển trang hoặc cuộn đến section khác
   useEffect(() => {
     setMobileOpen(false);
+    setOpen(false);
   }, [location.pathname, location.hash]);
 
   const initials = user?.name.split(" ").slice(-1)[0]?.[0] ?? "U";
@@ -71,7 +108,7 @@ export default function Header({ variant, onMenuClick }: Props) {
       <div
         className={`header-inner ${variant === "public" ? "container" : ""}`}
       >
-        {/* NÚT 3 GẠCH: Hiển thị cho cả App và Public */}
+        {/* NÚT 3 GẠCH */}
         {(variant === "app" || variant === "public") && (
           <button
             className="btn-icon header-menu"
@@ -109,7 +146,7 @@ export default function Header({ variant, onMenuClick }: Props) {
           </span>
         </Link>
 
-        {/* MENU NGANG (Chỉ hiển thị trên Desktop) */}
+        {/* MENU NGANG (Desktop) */}
         {variant === "public" && (
           <nav className="header-nav">
             {publicLinks.map((l) =>
@@ -170,40 +207,50 @@ export default function Header({ variant, onMenuClick }: Props) {
                 </span>
                 <ChevronDown size={16} />
               </button>
-              {open && (
-                <div className="dropdown">
-                  <button
-                    onClick={() => {
-                      setOpen(false);
-                      navigate(roleHome[user.role]);
+
+              {open &&
+                createPortal(
+                  <div
+                    className="dropdown"
+                    ref={dropdownRef}
+                    style={{
+                      position: "fixed",
+                      top: pos.top,
+                      right: pos.right,
+                      zIndex: 99999,
                     }}
                   >
-                    <LayoutDashboard size={16} /> Trang làm việc
-                  </button>
-                  <button
-                    className="danger"
-                    onClick={() => {
-                      setOpen(false);
-                      logout();
-                      navigate("/");
-                    }}
-                  >
-                    <LogOut size={16} /> Đăng xuất
-                  </button>
-                </div>
-              )}
+                    <button
+                      onClick={() => {
+                        setOpen(false);
+                        navigate(roleHome[user.role]);
+                      }}
+                    >
+                      <LayoutDashboard size={16} /> Trang làm việc
+                    </button>
+                    <button
+                      className="danger"
+                      onClick={() => {
+                        setOpen(false);
+                        logout();
+                        navigate("/");
+                      }}
+                    >
+                      <LogOut size={16} /> Đăng xuất
+                    </button>
+                  </div>,
+                  document.body,
+                )}
             </div>
           </>
         ) : (
-          <>
-            <Link to="/login" className="btn btn-primary">
-              Đăng nhập
-            </Link>
-          </>
+          <Link to="/login" className="btn btn-primary">
+            Đăng nhập
+          </Link>
         )}
       </div>
 
-      {/* MENU XỔ XUỐNG TRÊN MOBILE (Chỉ dành cho Public) */}
+      {/* MENU XỔ XUỐNG TRÊN MOBILE (chỉ Public) */}
       {variant === "public" && mobileOpen && (
         <div className="mobile-nav-dropdown">
           {publicLinks.map((l) =>

@@ -17,6 +17,7 @@ from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from services.cache import get_cached_sql, set_cached_sql, ENABLE_CACHE_HYBRID
 import ai_engine  # kết nối ChromaDB; model embedding load lười khi cần
+from sentence_transformers import CrossEncoder
 
 # Import cache cho SQL (nếu có)
 try:
@@ -39,6 +40,16 @@ HISTORY_TURNS      = int(os.getenv("HISTORY_TURNS", "6"))
 
 # Đường dẫn Node.js API
 DATA_SERVICE_URL = os.getenv("DATA_SERVICE_URL", "http://data-service:3000/api/chatbot")
+
+
+# --- Khai báo biến toàn cục cho Reranker ---
+RERANKER_MODEL_NAME = "BAAI/bge-reranker-v2-m3"
+_reranker_model = None
+_reranker_lock = threading.Lock()
+
+class RagTestRequest(BaseModel):
+    query: str
+    use_rerank: bool = False
 
 # Upload tài liệu
 MAX_UPLOAD_MB   = int(os.getenv("MAX_UPLOAD_MB", "25"))
@@ -556,3 +567,73 @@ def update_bot_config(payload: dict):
         return {"success": True, "message": "Đã lưu cấu hình thành công"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Lỗi ghi file cấu hình: {str(e)}")
+
+# --- API load model Rerank ---
+@app.post("/api/admin/load-reranker")
+def load_reranker_model():
+    global _reranker_model
+    with _reranker_lock:
+        if _reranker_model is not None:
+            return {"success": True, "message": "Model đã được load sẵn trong bộ nhớ"}
+        try:
+            print(f"⏳ API yêu cầu load Reranker ({RERANKER_MODEL_NAME})...")
+            # Ưu tiên load từ local cache
+            try:
+                _reranker_model = CrossEncoder(RERANKER_MODEL_NAME, max_length=512, local_files_only=True)
+            except Exception:
+                _reranker_model = CrossEncoder(RERANKER_MODEL_NAME, max_length=512)
+            print("✅ Load Reranker thành công qua API!")
+            return {"success": True, "message": "Load model Reranker thành công"}
+        except Exception as e:
+            print(f"❌ Lỗi load Reranker: {e}")
+            raise HTTPException(status_code=500, detail=f"Không thể load model: {str(e)}")
+
+# --- API Test RAG (Cập nhật) ---
+# (Nếu trong main.py chưa có API này, bạn thêm vào. Nếu có rồi thì sửa lại theo mẫu)
+@app.post("/api/admin/test/rag")
+def test_rag(req: RagTestRequest):
+    import time
+    start_time = time.time()
+    
+    # 1. Lấy kết quả từ ChromaDB
+    clean_q = ai_engine.clean_input(req.query)
+    search_q = ai_engine.enhance_query(clean_q)
+    
+    try:
+        results = ai_engine.db.similarity_search_with_score(search_q, k=20)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Lỗi query ChromaDB: {str(e)}")
+        
+    # 2. Nếu bật Rerank
+    if req.use_rerank and _reranker_model is not None:
+        pairs = [(req.query, doc.page_content) for doc, _ in results]
+        rerank_scores = _reranker_model.predict(pairs)
+        
+        # Sắp xếp lại theo điểm Rerank
+        ranked_results = sorted(zip(results, rerank_scores), key=lambda x: x[1], reverse=True)
+        
+        # Lấy top 5
+        final_results = []
+        for i, ((doc, old_score), new_score) in enumerate(ranked_results[:5]):
+            final_results.append({
+                "source": doc.metadata.get("Key", "Không rõ"),
+                "content": doc.page_content,
+                "score": float(new_score),
+                "method": "Rerank"
+            })
+    else:
+        # Không bật rerank, lấy top 5 mặc định theo Chroma Score
+        final_results = []
+        for doc, score in results[:5]:
+            final_results.append({
+                "source": doc.metadata.get("Key", "Không rõ"),
+                "content": doc.page_content,
+                "score": float(score),
+                "method": "Vector Search"
+            })
+            
+    execution_time = (time.time() - start_time) * 1000
+    return {
+        "results": final_results,
+        "execution_time_ms": round(execution_time, 2)
+    }

@@ -198,7 +198,7 @@ export default function ChatPage({ testMode = false }: { testMode?: boolean }) {
               </div>
             </div>
           ) : (
-            <div className="chat-thread">
+            <div className="chat-thread" ref={threadRef}>
               {chat.messages.map((m, index) => (
                 <MessageBubble
                   key={m.id}

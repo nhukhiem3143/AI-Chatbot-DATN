@@ -20,6 +20,8 @@ import AdminPage from "./pages/admin/AdminPage";
 import QuanLyDiem from "./pages/admin/QuanLyDiem";
 import BotConfigPage from "./pages/admin/BotConfigPage";
 import PlaceholderPage from "./pages/PlaceholderPage";
+import TestRagPage from "./pages/admin/TestRagPage";
+// import TestSqlPage from "./pages/admin/TestSqlPage";
 import "./App.css";
 
 export default function App() {
@@ -64,6 +66,8 @@ export default function App() {
           <Route path="grades" element={<QuanLyDiem />} />
           <Route path="settings" element={<BotConfigPage />} />
           <Route path="test-bot" element={<ChatPage testMode />} />
+          <Route path="/admin/test-rag" element={<TestRagPage />} />
+          {/* <Route path="/admin/test-sql" element={<TestSqlPage />} /> */}
           <Route path="*" element={<PlaceholderPage />} />
         </Route>
       </Route>

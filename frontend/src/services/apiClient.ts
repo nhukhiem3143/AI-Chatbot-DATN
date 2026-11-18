@@ -1,4 +1,5 @@
 const BASE: string = import.meta.env.VITE_API_URL ?? "/api";
+const AI_BASE: string = import.meta.env.VITE_AI_URL || "http://localhost:8000";
 
 export class ApiError extends Error {
   status: number;
@@ -36,7 +37,12 @@ async function readJson(res: Response): Promise<unknown> {
   }
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+// Thêm tham số thứ 3: baseUrl: string = BASE
+async function request<T>(
+  path: string,
+  init: RequestInit = {},
+  baseUrl: string = BASE,
+): Promise<T> {
   const headers = new Headers(init.headers);
   const token = getToken();
   if (token) headers.set("Authorization", `Bearer ${token}`);
@@ -50,7 +56,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
   let res: Response;
   try {
-    res = await fetch(`${BASE}${path}`, { ...init, headers });
+    // Sử dụng baseUrl thay vì BASE
+    res = await fetch(`${baseUrl}${path}`, { ...init, headers });
   } catch {
     // Lỗi mạng / mất kết nối tới BE
     throw new ApiError("Không thể kết nối đến máy chủ", 0);
@@ -104,3 +111,17 @@ export const apiClient = {
 
 export const sleep = (ms: number) =>
   new Promise<void>((r) => setTimeout(r, ms));
+
+// Client dành riêng cho ai-service (Python)
+export const aiApiClient = {
+  get: <T>(path: string) => request<T>(path, {}, AI_BASE),
+  post: <T>(path: string, body?: unknown) =>
+    request<T>(
+      path,
+      {
+        method: "POST",
+        body: body === undefined ? undefined : JSON.stringify(body),
+      },
+      AI_BASE,
+    ),
+};
