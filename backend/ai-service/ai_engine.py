@@ -294,7 +294,35 @@ def ask_bot_hybrid_stream(
         if delta and delta.content: yield delta.content
     print(f"⚡ Xử lý (hybrid stream): {round(time.time()-start, 2)}s")
 
-# GỢI Ý CÂU HỎI
+import asyncio
+import json
+import re
+
+# Hàm phụ trợ để parse JSON an toàn, chống lỗi "Extra data"
+def safe_parse_json(text: str):
+    try:
+        # 1. Xóa các khối markdown code block nếu LLM tự thêm vào
+        text = text.strip()
+        text = re.sub(r'^```(?:json)?\s*', '', text, flags=re.IGNORECASE)
+        text = re.sub(r'\s*```$', '', text)
+        
+        # 2. Thử parse trực tiếp
+        return json.loads(text)
+    except json.JSONDecodeError:
+        # 3. Nếu vẫn lỗi, dùng Regex để tìm đúng object JSON (từ { đến }) hoặc mảng (từ [ đến ])
+        try:
+            match_obj = re.search(r'\{.*\}', text, re.DOTALL)
+            if match_obj:
+                return json.loads(match_obj.group(0))
+            
+            match_arr = re.search(r'\[.*\]', text, re.DOTALL)
+            if match_arr:
+                return json.loads(match_arr.group(0))
+        except Exception:
+            pass
+    return None
+
+# GỢI Ý CÂU HỎI (Đã sửa)
 async def generate_suggestions(message: str, answer: str, logged_in: bool, config: dict) -> list:
     if not config.get("enabled", False):
         return []
@@ -323,8 +351,13 @@ async def generate_suggestions(message: str, answer: str, logged_in: bool, confi
         )
         
         content = response.choices[0].message.content
-        data = json.loads(content)
         
+        # SỬ DỤNG HÀM SAFE_PARSE_JSON THAY VÌ JSON.LOADS TRỰC TIẾP
+        data = safe_parse_json(content)
+        
+        if not data:
+            return []
+            
         if isinstance(data, dict) and "suggestions" in data:
             return data["suggestions"][:count]
         elif isinstance(data, list):

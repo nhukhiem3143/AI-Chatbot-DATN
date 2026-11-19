@@ -34,7 +34,7 @@ const sendContactEmail = async (data) => {
           <div style="background: #f8fafc; padding: 15px; border-radius: 6px; border-left: 4px solid #2f5bea; white-space: pre-wrap;">${message}</div>
         </div>
         <div style="background: #f1f5f9; padding: 15px; text-align: center; font-size: 12px; color: #64748b;">
-          Email này được gửi tự động từ hệ thống Trợ lý TNUT.
+          Email này được gửi tự động từ hệ thống Trợ lý ETALI.
         </div>
       </div>
     `
@@ -44,7 +44,7 @@ const sendContactEmail = async (data) => {
   // 2. MẪU EMAIL TỰ ĐỘNG PHẢN HỒI CHO SINH VIÊN
   // ==========================================
   const mailToStudent = {
-    from: `"Trợ lý TNUT" <${process.env.EMAIL_USER}>`,
+    from: `"Trợ lý ETALI" <${process.env.EMAIL_USER}>`,
     to: email, // Gửi về chính email mà sinh viên đã nhập vào form
     subject: `[TNUT] Xác nhận đã nhận tin nhắn liên hệ`,
     html: `

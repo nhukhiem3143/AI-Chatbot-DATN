@@ -156,7 +156,7 @@ export default function MessageBubble({
 
       <div className="msg-body">
         <div className="msg-name">
-          {isAdvisor ? "Cố vấn học tập" : "Trợ lý TNUT"}
+          {isAdvisor ? "Cố vấn học tập" : "Trợ lý ETALI"}
         </div>
 
         <div className={`bubble ${msg.error ? "bubble-error" : ""}`}>

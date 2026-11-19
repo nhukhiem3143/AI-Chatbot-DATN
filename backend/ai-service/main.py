@@ -10,6 +10,8 @@ from typing import Generator, List, Optional
 import yaml
 import time 
 import requests
+import uuid
+from fastapi import BackgroundTasks
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -82,6 +84,8 @@ class ChatRequest(BaseModel):
     ma_sv: Optional[str] = None
     logged_in: bool = False
     history: List[Turn] = []
+    conversation_id: Optional[str] = None # Thêm dòng này
+    user_id: Optional[str] = "guest"  
 
 class SuggestRequest(BaseModel):
     message: str
@@ -129,7 +133,38 @@ def history_to_text(history: List[dict]) -> str:
         lines.append(f"{who}: {t.get('content', '')}")
     return "\n".join(lines)
 
+def get_full_history(conversation_id: str, fallback_history: list):
+    if not conversation_id:
+        return fallback_history
 
+    from services.cache import get_history_cache, push_history_cache
+
+    # 1. Thử lấy từ Redis
+    cached_hist = get_history_cache(conversation_id)
+    if cached_hist:
+        print(f"⚡ [HISTORY] Redis HIT ({len(cached_hist)} tin) | conv={conversation_id}")
+        return cached_hist
+    print(f"💤 [HISTORY] Redis MISS | conv={conversation_id}")
+
+    # 2. Redis miss -> lấy từ DB qua Node.js
+    try:
+        res = requests.get(f"{DATA_SERVICE_URL}/messages/{conversation_id}", timeout=3)
+        print(f"🐢 [HISTORY] DB status={res.status_code} | conv={conversation_id}")
+        if res.status_code == 200:
+            rows = res.json().get("data", [])
+            # Chuẩn hoá key: DB trả "message", history_to_text cần "content"
+            db_hist = [{"role": m["role"], "content": m["message"]} for m in rows]
+            if db_hist:
+                print(f"🐢 [HISTORY] Lấy từ DB: {len(db_hist)} tin, đồng bộ lại Redis")
+                for msg in db_hist:  # DB đã sắp ASC (cũ -> mới)
+                    push_history_cache(conversation_id, msg["role"], msg["content"])
+                return db_hist
+    except Exception as e:
+        print(f"❌ [HISTORY] Lỗi lấy từ DB: {e}")
+
+    print(f"↩️ [HISTORY] Dùng fallback từ frontend ({len(fallback_history)} tin)")
+    return fallback_history
+    
 def stream_llm_messages(messages: list) -> Generator[str, None, None]:
     stream = ai_engine.client.chat.completions.create(
         model="deepseek-chat",
@@ -175,7 +210,10 @@ def fetch_snapshot(ma_sv: str) -> Optional[dict]:
 # ==========================================
 # HÀM GỌI SQL TỪ NODE.JS (CÓ CACHE REDIS)
 # ==========================================
-def fetch_student_group_data(ma_sv: str, api_group: str, use_cache: bool = True):
+# ==========================================
+# HÀM GỌI SQL TỪ NODE.JS (CÓ CACHE REDIS)
+# ==========================================
+def fetch_student_group_data(ma_sv: str, api_group: str, use_cache: bool = True, msg_id: str = None): # <--- THÊM msg_id
     """Gọi API nhóm từ Node.js (CÓ CACHE REDIS)"""
     if not ma_sv or not api_group:
         return None
@@ -191,8 +229,13 @@ def fetch_student_group_data(ma_sv: str, api_group: str, use_cache: bool = True)
     
     # 2. Gọi API Node.js
     try:
+        # Tạo headers để gắn message_id sang cho Node.js ghi log
+        headers = {}
+        if msg_id:
+            headers["x-message-id"] = str(msg_id) # <--- THÊM DÒNG NÀY
+
         url = f"{DATA_SERVICE_URL}/student/{ma_sv}/{api_group}"
-        res = requests.get(url, timeout=5)
+        res = requests.get(url, headers=headers, timeout=5) # <--- THÊM headers=headers
         res.raise_for_status()
         data = res.json().get("data", None)
         
@@ -205,7 +248,7 @@ def fetch_student_group_data(ma_sv: str, api_group: str, use_cache: bool = True)
         print(f"⚠ Lỗi lấy dữ liệu nhóm {api_group} của SV {ma_sv}: {e}")
         return None
 
-def dispatch(route_out: dict, req: ChatRequest, history: List[dict]) -> Generator[str, None, None]:
+def dispatch(route_out: dict, req: ChatRequest, history: List[dict], msg_id: str = None) -> Generator[str, None, None]: # <--- THÊM msg_id
     action = route_out.get("action")
     api_group = route_out.get("api_group")
     ma_sv = req.ma_sv
@@ -234,7 +277,8 @@ def dispatch(route_out: dict, req: ChatRequest, history: List[dict]) -> Generato
     # 5. GỌI SQL (Chỉ lấy full data nếu action là sql hoặc hybrid)
     sql_data = None
     if action in ("sql", "hybrid") and api_group and ma_sv:
-        sql_data = fetch_student_group_data(ma_sv, api_group, use_cache=use_cache)
+        # <--- THÊM TRUYỀN msg_id=msg_id VÀO ĐÂY
+        sql_data = fetch_student_group_data(ma_sv, api_group, use_cache=use_cache, msg_id=msg_id)
 
     # In log debug chế độ
     if sql_data and snapshot_data:
@@ -252,31 +296,79 @@ def dispatch(route_out: dict, req: ChatRequest, history: List[dict]) -> Generato
         rag_context=rag_context,
         chat_history=history_to_text(history)
     )
-
 # ---------------------------------------------------------------- endpoints
 @app.get("/health")
 def health():
     return {"status": "ok", "intent_service": INTENT_SERVICE_URL}
 
+def generate_title_bg(conv_id: str, question: str):
+    try:
+        prompt = f"Tóm tắt câu hỏi sau thành một tiêu đề cực ngắn (tối đa 5 từ, không dấu ngoặc kép, viết hoa chữ đầu): '{question}'"
+        response = ai_engine.client.chat.completions.create(
+            model="deepseek-chat",
+            messages=[{"role": "user", "content": prompt}],
+            temperature=0.3, max_tokens=20,
+        )
+        title = response.choices[0].message.content.strip('"').strip("'").strip()
+        
+        # Fallback nếu LLM trả về rỗng
+        if not title:
+            title = question[:30] + "..." if len(question) > 30 else question
+            
+        print(f"✅ Đã sinh title cho {conv_id}: {title}")
+        requests.post(f"{DATA_SERVICE_URL}/chat/title", json={"conversation_id": conv_id, "title": title}, timeout=5)
+    except Exception as e:
+        print(f"❌ Lỗi sinh title: {e}")
+
 @app.post("/api/chat")
-def chat(req: ChatRequest):
-    # In log câu hỏi gốc của người dùng
-    print(f"💬 [USER RAW] : {req.message}")
-    
-    history = [t.model_dump() for t in req.history]
+def chat(req: ChatRequest, background_tasks: BackgroundTasks):
+    conv_id = req.conversation_id or f"conv_{uuid.uuid4().hex[:8]}"
+    history = get_full_history(conv_id, [t.model_dump() for t in req.history])
     logged_in = bool(req.logged_in or req.ma_sv)
 
+    # LƯU TIN USER NGAY (đồng bộ) -> tạo conversation + đúng thứ tự
+    try:
+        from services.cache import push_history_cache
+        requests.post(f"{DATA_SERVICE_URL}/chat", json={
+            "conversation_id": conv_id, "user_id": req.user_id, "ma_sv": req.ma_sv,
+            "message": req.message, "role": "user"
+        }, timeout=5)
+        push_history_cache(conv_id, "user", req.message)
+    except Exception as e:
+        print(f"Lỗi lưu user msg: {e}")
+
+    # title chạy sau, lúc này conversation đã tồn tại
+    if len(req.history) == 0:
+        background_tasks.add_task(generate_title_bg, conv_id, req.message)
+
     route_out = call_intent(req.message, logged_in, history)
-    print(f"🧭 [INTENT] {route_out.get('intent')} | route={route_out.get('route')} | "
-          f"action={route_out.get('action')} | api_group={route_out.get('api_group')}")
+
+    def stream_and_save():
+        full_response = ""
+        for chunk in dispatch(route_out, req, history):
+            full_response += chunk
+            yield chunk
+            
+        if full_response:
+            try:
+                from services.cache import push_history_cache
+                requests.post(f"{DATA_SERVICE_URL}/chat", json={
+                    "conversation_id": conv_id, "user_id": req.user_id, "ma_sv": req.ma_sv,
+                    "message": full_response, "role": "assistant"
+                }, timeout=5)
+                push_history_cache(conv_id, "assistant", full_response)
+            except Exception as e:
+                print(f"Lỗi lưu bot msg: {e}")
 
     headers = {
         "X-Intent": str(route_out.get("intent") or ""),
         "X-Route":  str(route_out.get("route") or ""),
         "X-Action": str(route_out.get("action") or ""),
+        "X-Conversation-Id": conv_id, 
     }
+    
     return StreamingResponse(
-        dispatch(route_out, req, history),
+        stream_and_save(),
         media_type="text/plain; charset=utf-8",
         headers=headers,
     )
@@ -732,6 +824,7 @@ def test_route_api(req: RouteTestRequest):
         "data": sql_data or snapshot_data,
         "execution_time_ms": round(exec_time, 2)
     }
+
     
 # Đánh giá bot
 # ================================================================ ĐÁNH GIÁ CHATBOT

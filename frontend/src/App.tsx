@@ -17,6 +17,7 @@ import ChatPage from "./pages/bot/ChatPage";
 import AdvisorInbox from "./pages/advisor/AdvisorInbox";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminPage from "./pages/admin/AdminPage";
+import { ChatProvider } from "./context/ChatContext";
 import BotConfigPage from "./pages/admin/BotConfigPage";
 import PlaceholderPage from "./pages/PlaceholderPage";
 import TestRagPage from "./pages/admin/TestRagPage";
@@ -29,56 +30,58 @@ import "./App.css";
 
 export default function App() {
   return (
-    <Routes>
-      {/* 1. Trang công khai */}
-      <Route element={<PublicLayout />}>
-        <Route index element={<HomePage />} />
-        <Route path="about" element={<AboutPage />} />
-        <Route path="contact" element={<ContactPage />} />
-        <Route path="login" element={<Login />} />
-      </Route>
-
-      {/* 2. Sinh viên */}
-      <Route element={<ProtectedRoute roles={["student"]} />}>
-        <Route path="student" element={<AppLayout />}>
-          <Route index element={<StudentOverview />} />
-          <Route path="profile" element={<StudentProfile />} />
-          <Route path="grades" element={<StudentGrades />} />
-          <Route path="progress" element={<StudentProgress />} />
-          <Route path="register" element={<StudentRegister />} />
-          <Route path="exams" element={<StudentExams />} />
-          <Route path="tuition" element={<StudentTuition />} />
-          <Route path="chat" element={<ChatPage />} />
-          <Route path="*" element={<PlaceholderPage />} />
+    <ChatProvider>
+      <Routes>
+        {/* 1. Trang công khai */}
+        <Route element={<PublicLayout />}>
+          <Route index element={<HomePage />} />
+          <Route path="about" element={<AboutPage />} />
+          <Route path="contact" element={<ContactPage />} />
+          <Route path="login" element={<Login />} />
         </Route>
-      </Route>
 
-      {/* 3. Cố vấn */}
-      <Route element={<ProtectedRoute roles={["advisor"]} />}>
-        <Route path="advisor" element={<AppLayout />}>
-          <Route index element={<AdvisorInbox />} />
-          <Route path="*" element={<PlaceholderPage />} />
+        {/* 2. Sinh viên */}
+        <Route element={<ProtectedRoute roles={["student"]} />}>
+          <Route path="student" element={<AppLayout />}>
+            <Route index element={<StudentOverview />} />
+            <Route path="profile" element={<StudentProfile />} />
+            <Route path="grades" element={<StudentGrades />} />
+            <Route path="progress" element={<StudentProgress />} />
+            <Route path="register" element={<StudentRegister />} />
+            <Route path="exams" element={<StudentExams />} />
+            <Route path="tuition" element={<StudentTuition />} />
+            <Route path="chat" element={<ChatPage />} />
+            <Route path="*" element={<PlaceholderPage />} />
+          </Route>
         </Route>
-      </Route>
 
-      {/* 4. Quản trị */}
-      <Route element={<ProtectedRoute roles={["admin"]} />}>
-        <Route path="admin" element={<AppLayout />}>
-          <Route index element={<AdminDashboard />} />
-          <Route path="docs" element={<AdminPage />} />
-          <Route path="settings" element={<BotConfigPage />} />
-          <Route path="test-bot" element={<ChatPage testMode />} />
-          <Route path="/admin/test-rag" element={<TestRagPage />} />
-          <Route path="test-sql" element={<TestSqlPage />} />
-          <Route path="evaluate" element={<EvaluatePage />} />
-          <Route path="students" element={<AdminStudentsPage />} />
-          <Route path="users" element={<AdminUsersPage />} />
-          <Route path="logs" element={<AdminLogsPage />} />
-          <Route path="*" element={<PlaceholderPage />} />
+        {/* 3. Cố vấn */}
+        <Route element={<ProtectedRoute roles={["advisor"]} />}>
+          <Route path="advisor" element={<AppLayout />}>
+            <Route index element={<AdvisorInbox />} />
+            <Route path="*" element={<PlaceholderPage />} />
+          </Route>
         </Route>
-      </Route>
 
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+        {/* 4. Quản trị */}
+        <Route element={<ProtectedRoute roles={["admin"]} />}>
+          <Route path="admin" element={<AppLayout />}>
+            <Route index element={<AdminDashboard />} />
+            <Route path="docs" element={<AdminPage />} />
+            <Route path="settings" element={<BotConfigPage />} />
+            <Route path="test-bot" element={<ChatPage testMode />} />
+            <Route path="/admin/test-rag" element={<TestRagPage />} />
+            <Route path="test-sql" element={<TestSqlPage />} />
+            <Route path="evaluate" element={<EvaluatePage />} />
+            <Route path="students" element={<AdminStudentsPage />} />
+            <Route path="users" element={<AdminUsersPage />} />
+            <Route path="logs" element={<AdminLogsPage />} />
+            <Route path="*" element={<PlaceholderPage />} />
+          </Route>
+        </Route>
+
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </ChatProvider>
   );
 }

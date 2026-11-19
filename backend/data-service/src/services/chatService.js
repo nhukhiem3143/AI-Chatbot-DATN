@@ -22,9 +22,10 @@ class ChatService {
             let convId = conversationId;
             if (convId) {
                 const [convExists] = await conn.query('SELECT conversation_id FROM chat_conversations WHERE conversation_id = ? AND user_id = ?', [convId, userId]);
-                if (convExists.length > 0) await conn.query('UPDATE chat_conversations SET last_activity = NOW() WHERE conversation_id = ?', [convId]);
-                else {
-                    convId = uuidv4();
+                if (convExists.length > 0) {
+                    await conn.query('UPDATE chat_conversations SET last_activity = NOW() WHERE conversation_id = ?', [convId]);
+                } else {
+                    // DÙNG LUÔN CONVID TỪ PYTHON GỬI SANG, KHÔNG SINH UUID MỚI
                     await conn.query('INSERT INTO chat_conversations (conversation_id, user_id, title, status, created_at, last_activity) VALUES (?, ?, "Hội thoại mới", "BOT", NOW(), NOW())', [convId, userId]);
                 }
             } else {
@@ -37,8 +38,9 @@ class ChatService {
                     await conn.query('INSERT INTO chat_conversations (conversation_id, user_id, title, status, created_at, last_activity) VALUES (?, ?, "Hội thoại mới", "BOT", NOW(), NOW())', [convId, userId]);
                 }
             }
-            await conn.query('INSERT INTO chat_messages (conversation_id, role, message, created_at) VALUES (?, ?, ?, NOW())', [convId, role, message]);
-            return convId;
+
+            const [result] = await conn.query('INSERT INTO chat_messages (conversation_id, role, message, created_at) VALUES (?, ?, ?, NOW())', [convId, role, message]);
+            return { convId, messageId: result.insertId };
         } finally {
             conn.release();
         }
@@ -52,7 +54,11 @@ class ChatService {
     async getConversationsByUser(userId) {
         const pool = await getPool();
         const [rows] = await pool.query('SELECT conversation_id, title, last_activity FROM chat_conversations WHERE user_id = ? ORDER BY last_activity DESC', [userId]);
-        return rows.map(r => ({ conversation_id: r.conversation_id, title: r.title || 'Hội thoại', last_activity: r.last_activity ? r.last_activity.toISOString().split('T')[0] : '' }));
+        return rows.map(r => ({ 
+            conversation_id: r.conversation_id, 
+            title: r.title || 'Hội thoại', 
+            last_activity: r.last_activity ? r.last_activity.toISOString().split('T')[0] : '' 
+        }));
     }
 
     async getMessagesByConversation(convId) {

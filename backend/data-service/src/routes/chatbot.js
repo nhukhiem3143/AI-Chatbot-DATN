@@ -6,7 +6,7 @@ const tuitionService = require('../services/tuitionService');
 const examService = require('../services/examService');
 const chatService = require('../services/chatService');
 const AI_SERVICE_URL = process.env.AI_SERVICE_URL || 'http://ai-service:8000';
-
+const { getPool } = require('../config/database');
 const apiLogger = require('../middleware/apiLogger'); 
 router.use(apiLogger);
 // ─────────────────────────────────────────────────────────────────────────────
@@ -131,9 +131,19 @@ router.post('/admin/recalculate-gpa-all', async (req, res) => {
 router.post('/chat', async (req, res) => {
     try {
         const { user_id, ma_sv, message, role, conversation_id, ho_ten } = req.body;
-        const convId = await chatService.saveMessage({ userId: user_id, maSv: ma_sv, message, role, conversationId: conversation_id, hoTen: ho_ten });
-        res.json({ success: true, conversation_id: convId });
-    } catch (e) { res.status(500).json({ success: false, message: 'Lỗi lưu tin nhắn' }); }
+        // Lấy cả convId và messageId
+        const result = await chatService.saveMessage({ 
+            userId: user_id, maSv: ma_sv, message, role, conversationId: conversation_id, hoTen: ho_ten 
+        });
+        res.json({ 
+            success: true, 
+            conversation_id: result.convId, 
+            message_id: result.messageId 
+        });
+    } catch (e) { 
+        console.error("Lỗi lưu tin nhắn:", e);
+        res.status(500).json({ success: false, message: 'Lỗi lưu tin nhắn' }); 
+    }
 });
 router.post('/request-human', async (req, res) => {
     try { await chatService.requestHumanSupport(req.body.conversation_id); res.json({ success: true, message: 'Đã kết nối Cố vấn' }); }
@@ -318,6 +328,23 @@ router.get('/student/:ma_sv/rich-snapshot', async (req, res) => {
     } catch (error) { 
         console.error("Lỗi rich-snapshot:", error);
         res.status(500).json({ error: error.message }); 
+    }
+});
+
+router.post('/chat/title', async (req, res) => {
+    try {
+        const { conversation_id, title } = req.body;
+        const pool = await getPool();
+        const [result] = await pool.query('UPDATE chat_conversations SET title = ? WHERE conversation_id = ?', [title, conversation_id]);
+        
+        if (result.affectedRows > 0) {
+            console.log(`✅ [DB] Đã cập nhật title cho ${conversation_id} thành công: ${title}`);
+        } else {
+            console.log(`⚠️ [DB] Không tìm thấy hội thoại ${conversation_id} để cập nhật title!`);
+        }
+        res.json({ success: true });
+    } catch (e) { 
+        res.status(500).json({ error: e.message }); 
     }
 });
 

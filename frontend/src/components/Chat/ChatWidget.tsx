@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Minus, Volume2, VolumeX } from "lucide-react";
-import { useChat } from "../../hooks/useChat";
+import { Minus, Volume2, VolumeX, Loader2, RotateCcw } from "lucide-react"; // Thêm RotateCcw
 import { CHAT_EVENTS } from "../../config";
 import { useAuth } from "../../context/AuthContext";
+import { useChatContext } from "../../context/ChatContext";
 import { isSoundOn, setSoundOn } from "../../utils/sound";
 import type { Role } from "../../types";
 import MessageBubble from "./MessageBubble";
@@ -29,7 +29,6 @@ const QUICK: Record<Role, string[]> = {
   admin: ["Điều kiện tốt nghiệp", "Quy chế học lại", "Điều kiện xét tuyển"],
 };
 
-// Hàm tạo lời chào động dựa trên Tên người dùng
 function getWelcomeMessage(role: Role, userName?: string): string {
   const name = userName ? ` **${userName}**` : "";
   switch (role) {
@@ -44,68 +43,67 @@ function getWelcomeMessage(role: Role, userName?: string): string {
   }
 }
 
-/** Bong bóng chat nổi (góc phải dưới) – dùng cho khách, sinh viên và admin. */
 export default function ChatWidget({ role, defaultOpen = false }: Props) {
   const [open, setOpen] = useState(defaultOpen);
   const [unread, setUnread] = useState(!defaultOpen);
   const [sound, setSound] = useState(isSoundOn());
   const { user } = useAuth();
-
-  // Lấy role thực tế (nếu đã đăng nhập thì dùng role của user, chưa thì dùng prop role)
   const activeRole: Role = user?.role || role;
 
-  // CHỈ truyền studentId khi role là 'student'
-  const studentId = activeRole === "student" ? user?.studentId : undefined;
-
-  const chat = useChat({
-    role: activeRole,
-    studentId: studentId,
-    welcome: getWelcomeMessage(activeRole, user?.name),
-  });
+  const chat = useChatContext();
 
   const bodyRef = useRef<HTMLDivElement>(null);
   const lastBotIdRef = useRef<string | null>(null);
   const sendRef = useRef(chat.send);
   sendRef.current = chat.send;
 
+  const welcomeMsg = getWelcomeMessage(activeRole, user?.name);
+  // Nếu đang ở hội thoại trống thì hiện lời chào
+  const displayMessages =
+    chat.messages.length === 0
+      ? [
+          {
+            id: "welcome-temp",
+            role: "bot" as const,
+            text: welcomeMsg,
+            time: "",
+          },
+        ]
+      : chat.messages;
+
   useEffect(() => {
     if (!bodyRef.current) return;
-
-    const lastMessage = chat.messages[chat.messages.length - 1];
-    if (!lastMessage) return;
-
-    // Kiểm tra xem có phải thiết bị di động không
-    const isMobile = window.matchMedia("(pointer: coarse)").matches;
-
-    if (isMobile) {
-      // --- LOGIC DÀNH RIÊNG CHO MOBILE ---
-      if (lastMessage.role === "user") {
-        // User vừa gửi -> Cuộn xuống đáy
+    const timer = setTimeout(() => {
+      if (!bodyRef.current) return;
+      const lastMessage = chat.messages[chat.messages.length - 1];
+      if (!lastMessage) return;
+      const isMobile = window.matchMedia("(pointer: coarse)").matches;
+      if (isMobile) {
+        if (lastMessage.role === "user") {
+          bodyRef.current.scrollTo({
+            top: bodyRef.current.scrollHeight,
+            behavior: "smooth",
+          });
+          lastBotIdRef.current = null;
+        } else if (
+          lastMessage.role === "bot" ||
+          lastMessage.role === "advisor"
+        ) {
+          if (lastMessage.id !== lastBotIdRef.current) {
+            lastBotIdRef.current = lastMessage.id;
+            const latestEl = bodyRef.current.querySelector(".is-latest");
+            if (latestEl)
+              latestEl.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        }
+      } else {
         bodyRef.current.scrollTo({
           top: bodyRef.current.scrollHeight,
           behavior: "smooth",
         });
-        lastBotIdRef.current = null;
-      } else if (lastMessage.role === "bot" || lastMessage.role === "advisor") {
-        // Bot vừa bắt đầu trả lời -> Nhảy lên ĐẦU tin nhắn Bot
-        if (lastMessage.id !== lastBotIdRef.current) {
-          lastBotIdRef.current = lastMessage.id;
-
-          const latestEl = bodyRef.current.querySelector(".is-latest");
-          if (latestEl) {
-            latestEl.scrollIntoView({ behavior: "smooth", block: "start" });
-          }
-        }
-        // Trong lúc stream (id trùng), không làm gì cả để màn hình đứng yên
       }
-    } else {
-      // --- LOGIC DÀNH CHO MÁY TÍNH (PC) ---
-      // Luôn cuộn xuống đáy mỗi khi có tin nhắn mới hoặc đang stream
-      bodyRef.current.scrollTo({
-        top: bodyRef.current.scrollHeight,
-        behavior: "smooth",
-      });
-    }
+    }, 100);
+    return () => clearTimeout(timer);
   }, [chat.messages, chat.typing, open]);
 
   useEffect(() => {
@@ -126,11 +124,10 @@ export default function ChatWidget({ role, defaultOpen = false }: Props) {
     };
   }, []);
 
-  const showQuick = chat.messages.length <= 1 && !chat.typing;
+  const showQuick = chat.messages.length === 0 && !chat.typing;
 
   return (
     <>
-      {/* 1. Khung chat lớn */}
       {open && (
         <section className="widget" aria-label="Trợ lý ảo">
           <header className="widget-head">
@@ -140,10 +137,20 @@ export default function ChatWidget({ role, defaultOpen = false }: Props) {
             </span>
             <div>
               <b>
-                {activeRole === "guest" ? "Trợ lý tuyển sinh" : "Trợ lý TNUT"}
+                {activeRole === "guest" ? "Trợ lý tuyển sinh" : "Trợ lý ETALI"}
               </b>
               <small>Trực tuyến · phản hồi trong vài giây</small>
             </div>
+
+            {/* NÚT RESET HỘI THOẠI MỚI */}
+            <button
+              className="widget-min"
+              onClick={() => chat.newChat()}
+              title="Cuộc trò chuyện mới"
+            >
+              <RotateCcw size={16} />
+            </button>
+
             <button
               className="widget-min"
               onClick={() => {
@@ -151,32 +158,39 @@ export default function ChatWidget({ role, defaultOpen = false }: Props) {
                 setSound(v);
                 setSoundOn(v);
               }}
-              aria-label={sound ? "Tắt tiếng" : "Bật tiếng"}
             >
               {sound ? <Volume2 size={16} /> : <VolumeX size={16} />}
             </button>
-            <button
-              className="widget-min"
-              onClick={() => setOpen(false)}
-              aria-label="Thu nhỏ"
-            >
+            <button className="widget-min" onClick={() => setOpen(false)}>
               <Minus size={18} />
             </button>
           </header>
 
           <div className="widget-body" ref={bodyRef}>
-            {chat.messages.map((m, index) => (
-              <MessageBubble
-                key={m.id}
-                msg={m}
-                compact
-                isLatest={index === chat.messages.length - 1}
-                canEscalate={activeRole !== "guest"}
-                onRate={chat.rate}
-                onEscalate={chat.escalate}
-                onSuggest={chat.send}
-              />
-            ))}
+            {chat.loadingSidebar ? (
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "center",
+                  padding: 20,
+                }}
+              >
+                <Loader2 className="spin" />
+              </div>
+            ) : (
+              displayMessages.map((m, index) => (
+                <MessageBubble
+                  key={m.id}
+                  msg={m}
+                  compact
+                  isLatest={index === displayMessages.length - 1}
+                  canEscalate={activeRole !== "guest"}
+                  onRate={chat.rate}
+                  onEscalate={chat.escalate}
+                  onSuggest={chat.send}
+                />
+              ))
+            )}
             {chat.typing && <TypingIndicator compact />}
           </div>
 
@@ -203,7 +217,6 @@ export default function ChatWidget({ role, defaultOpen = false }: Props) {
         </section>
       )}
 
-      {/* 2. Nút FAB */}
       {!open && (
         <div className="widget-fab-wrap">
           <div className="widget-greeting">
@@ -215,7 +228,6 @@ export default function ChatWidget({ role, defaultOpen = false }: Props) {
               setOpen(true);
               setUnread(false);
             }}
-            aria-label="Mở trợ lý chat"
           >
             {fabIconUrl ? (
               <img src={fabIconUrl} alt="" className="widget-fab-img" />

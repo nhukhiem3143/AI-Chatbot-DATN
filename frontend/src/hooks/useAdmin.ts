@@ -1,15 +1,32 @@
-import { useCallback, useEffect, useState } from 'react'
-import { adminService } from '../services/adminService'
-import type { DashboardData, DocActionResult, DocCategory, DocItem, StudentGrade, Ticket } from '../types'
+import { useCallback, useEffect, useState } from "react";
+import { adminService } from "../services/adminService";
+import type {
+  DashboardData,
+  DocActionResult,
+  DocCategory,
+  DocItem,
+  StudentGrade,
+  Ticket,
+} from "../types";
 
 export function useDashboard() {
-  const [data, setData] = useState<DashboardData | null>(null)
+  const [data, setData] = useState<DashboardData | null>(null);
+  const [error, setError] = useState<string | null>(null);
   useEffect(() => {
-    let alive = true
-    adminService.getDashboard().then((d) => alive && setData(d))
-    return () => { alive = false }
-  }, [])
-  return { data, loading: data === null }
+    let alive = true;
+    adminService
+      .getDashboard()
+      .then((d) => alive && setData(d))
+      .catch(
+        (e) =>
+          alive &&
+          setError(e instanceof Error ? e.message : "Lỗi không xác định"),
+      );
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return { data, loading: data === null && error === null, error };
 }
 
 /**
@@ -18,96 +35,110 @@ export function useDashboard() {
  * danh sách chỉ đổi khi tải lại từ backend (không tự giả lập trạng thái "đã index").
  */
 export function useDocs() {
-  const [docs, setDocs] = useState<DocItem[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const [docs, setDocs] = useState<DocItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     try {
-      setDocs(await adminService.listDocs())
-      setError(null)
+      setDocs(await adminService.listDocs());
+      setError(null);
     } catch (e) {
       // Giữ nguyên danh sách hiện tại, chỉ báo lỗi tải
-      setError(e instanceof Error ? e.message : 'Không tải được danh sách tài liệu')
+      setError(
+        e instanceof Error ? e.message : "Không tải được danh sách tài liệu",
+      );
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }, [])
+  }, []);
 
-  useEffect(() => { void refresh() }, [refresh])
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
 
   const upload = useCallback(
-    async (files: File[], category: DocCategory): Promise<DocActionResult[]> => {
-      const results: DocActionResult[] = []
+    async (
+      files: File[],
+      category: DocCategory,
+    ): Promise<DocActionResult[]> => {
+      const results: DocActionResult[] = [];
       // Tuần tự vì backend xử lý từng file một (có lock)
-      for (const f of files) results.push(await adminService.uploadDoc(f, category))
-      await refresh() // luôn đồng bộ với backend (file lỗi cũng hiện ở trạng thái "Lỗi")
-      return results
+      for (const f of files)
+        results.push(await adminService.uploadDoc(f, category));
+      await refresh(); // luôn đồng bộ với backend (file lỗi cũng hiện ở trạng thái "Lỗi")
+      return results;
     },
     [refresh],
-  )
+  );
 
   const reindex = useCallback(
     async (id: string): Promise<DocActionResult> => {
-      setDocs((ds) => ds.map((d) => (d.id === id ? { ...d, status: 'processing' } : d)))
-      const r = await adminService.reindexDoc(id)
-      await refresh() // backend đã xóa đoạn cũ trước khi index lại nên luôn tải lại
-      return r
+      setDocs((ds) =>
+        ds.map((d) => (d.id === id ? { ...d, status: "processing" } : d)),
+      );
+      const r = await adminService.reindexDoc(id);
+      await refresh(); // backend đã xóa đoạn cũ trước khi index lại nên luôn tải lại
+      return r;
     },
     [refresh],
-  )
+  );
 
   const remove = useCallback(
     async (id: string): Promise<DocActionResult> => {
-      const r = await adminService.deleteDoc(id)
-      if (r.success) await refresh()
-      return r
+      const r = await adminService.deleteDoc(id);
+      if (r.success) await refresh();
+      return r;
     },
     [refresh],
-  )
+  );
 
-  return { docs, loading, error, upload, reindex, remove, refresh }
+  return { docs, loading, error, upload, reindex, remove, refresh };
 }
 
 export function useGrades() {
-  const [rows, setRows] = useState<StudentGrade[]>([])
-  const [loading, setLoading] = useState(true)
+  const [rows, setRows] = useState<StudentGrade[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    let alive = true
+    let alive = true;
     adminService.listGrades().then((d) => {
-      if (!alive) return
-      setRows(d)
-      setLoading(false)
-    })
-    return () => { alive = false }
-  }, [])
+      if (!alive) return;
+      setRows(d);
+      setLoading(false);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const update = useCallback(async (id: string, score: number) => {
-    setRows((rs) => rs.map((r) => (r.id === id ? { ...r, score } : r)))
-    await adminService.updateGrade(id, score)
-  }, [])
+    setRows((rs) => rs.map((r) => (r.id === id ? { ...r, score } : r)));
+    await adminService.updateGrade(id, score);
+  }, []);
 
-  return { rows, loading, update }
+  return { rows, loading, update };
 }
 
 export function useTickets() {
-  const [tickets, setTickets] = useState<Ticket[]>([])
-  const [loading, setLoading] = useState(true)
+  const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    let alive = true
+    let alive = true;
     adminService.listTickets().then((d) => {
-      if (!alive) return
-      setTickets(d)
-      setLoading(false)
-    })
-    return () => { alive = false }
-  }, [])
+      if (!alive) return;
+      setTickets(d);
+      setLoading(false);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const patch = useCallback((id: string, fn: (t: Ticket) => Ticket) => {
-    setTickets((ts) => ts.map((t) => (t.id === id ? fn(t) : t)))
-  }, [])
+    setTickets((ts) => ts.map((t) => (t.id === id ? fn(t) : t)));
+  }, []);
 
-  return { tickets, loading, patch }
+  return { tickets, loading, patch };
 }

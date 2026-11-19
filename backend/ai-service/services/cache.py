@@ -120,3 +120,37 @@ def set_cached_sql(key: str, value, ttl: int = None):
         return
     ttl = ttl if ttl is not None else CACHE_TTL_SQL
     _set(f"sql:{key}", value, ttl=ttl)
+
+# ==========================================
+# CACHE CHO LỊCH SỬ CHAT (REDIS LIST)
+# ==========================================
+def get_history_cache(conversation_id: str):
+    """Lấy 12 tin nhắn gần nhất từ Redis"""
+    if not redis_client: 
+        return None
+    try:
+        # Lấy từ vị trí 0 đến 11 (tương đương 12 tin nhắn)
+        data = redis_client.lrange(f"chat_history:{conversation_id}", 0, 11)
+        if not data: 
+            return None
+        # Đảo ngược mảng để đúng thứ tự thời gian (cũ -> mới)
+        return [json.loads(item) for item in data][::-1] 
+    except Exception as e:
+        print(f"Lỗi đọc Redis History: {e}")
+        return None
+
+def push_history_cache(conversation_id: str, role: str, content: str):
+    """Lưu thêm 1 tin nhắn vào Redis (giữ tối đa 12 tin)"""
+    if not redis_client: 
+        return
+    try:
+        key = f"chat_history:{conversation_id}"
+        msg = json.dumps({"role": role, "content": content}, ensure_ascii=False)
+        # Đẩy tin nhắn mới vào đầu danh sách
+        redis_client.lpush(key, msg)
+        # Cắt tỉa danh sách, chỉ giữ lại 12 phần tử đầu tiên
+        redis_client.ltrim(key, 0, 11)
+        # Đặt thời gian hết hạn là 24 giờ (86400 giây)
+        redis_client.expire(key, 86400) 
+    except Exception as e:
+        print(f"Lỗi ghi Redis History: {e}")

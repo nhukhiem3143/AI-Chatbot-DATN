@@ -32,3 +32,8 @@
 2026-11-17T17:08:33,Ngưỡng đầu vào là gì?,rag_quy_che_dao_tao,0.2615,ngoai_pham_vi,0.2103,superclass rag conf 0.40 < 0.42,
 2026-11-17T17:53:41,Ngưỡng đầu vào là gì?,rag_quy_che_dao_tao,0.2615,ngoai_pham_vi,0.2103,superclass rag conf 0.40 < 0.42,
 2026-11-18T08:58:54,Lộ trình môn HK5 gồm những gì?,tu_van_hoc_tap,0.2334,hoi_ve_bot,0.1525,superclass smalltalk conf 0.26 < 0.55,
+2026-11-19T17:06:11,Cách tính điểm TB tích lũy?,ngoai_pham_vi,0.5381,rag_quy_che_dao_tao,0.2133,superclass refuse conf 0.55 < 0.6,
+2026-11-19T17:08:18,cho em hỏi địa điểm thi của trường mình ở đâu ạ,rag_quy_che_dao_tao,0.2588,tra_lich_thi,0.2283,superclass personal conf 0.44 < 0.55,
+2026-11-19T18:53:51,bạn là ai thế và giúp tôi dc cái gì,hoi_ve_bot,0.5295,mo_ho,0.4238,superclass smalltalk conf 0.54 < 0.55,
+2026-11-19T19:21:44,có,mo_ho,0.3841,chao_hoi,0.1856,superclass clarify conf 0.38 < 0.5,
+2026-11-19T19:21:50,Chọn mục 1,ngoai_pham_vi,0.3725,rag_quy_che_dao_tao,0.2169,superclass refuse conf 0.38 < 0.6,

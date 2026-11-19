@@ -35,7 +35,6 @@ export default function AdminLogsPage() {
           <div className="empty">Chưa có nhật ký nào.</div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            // Trong file AdminLogsPage.tsx, sửa lại phần render logs:
             {logs.map((log, idx) => (
               <div
                 key={log.id || idx}
