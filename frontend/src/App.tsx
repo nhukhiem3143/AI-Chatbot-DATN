@@ -15,6 +15,8 @@ import StudentExams from "./pages/student/StudentExams";
 import StudentTuition from "./pages/student/StudentTuition";
 import ChatPage from "./pages/bot/ChatPage";
 import AdvisorInbox from "./pages/advisor/AdvisorInbox";
+import AdvisorStudents from "./pages/advisor/AdvisorStudents";
+import AdvisorReports from "./pages/advisor/AdvisorReports";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminPage from "./pages/admin/AdminPage";
 import { ChatProvider } from "./context/ChatContext";
@@ -59,6 +61,8 @@ export default function App() {
         <Route element={<ProtectedRoute roles={["advisor"]} />}>
           <Route path="advisor" element={<AppLayout />}>
             <Route index element={<AdvisorInbox />} />
+            <Route path="students" element={<AdvisorStudents />} />
+            <Route path="reports" element={<AdvisorReports />} />
             <Route path="*" element={<PlaceholderPage />} />
           </Route>
         </Route>

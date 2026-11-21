@@ -4,6 +4,7 @@
   height: calc(100vh - var(--header-h));
   min-height: 560px;
   background: #fff;
+  position: relative; /* để sidebar + backdrop mobile bám theo khung chat */
 }
 
 /* ===== Sidebar lịch sử ===== */
@@ -20,8 +21,23 @@
   flex-direction: column;
   gap: 12px;
 }
+.chat-history-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .chat-new {
   width: 100%;
+}
+.chat-history-head .chat-new {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+/* Nút X + backdrop: ẩn trên desktop, chỉ hiện ở mobile */
+.chat-history-close,
+.chat-history-backdrop {
+  display: none;
 }
 .chat-history-scroll {
   flex: 1;
@@ -398,6 +414,35 @@
   }
   .chat-history-toggle {
     display: inline-flex;
+  }
+  /* Nút X đóng sidebar */
+  .chat-history-close {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 1px solid #c5cfe6;
+    border-radius: 10px;
+    background: #fff;
+    cursor: pointer;
+    color: #334155;
+  }
+  /* Lớp nền mờ: bấm ra ngoài để đóng */
+  .chat-history-backdrop {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 19; /* thấp hơn sidebar (20) */
+    background: rgba(15, 23, 42, 0.4);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+  }
+  .chat-history-backdrop.show {
+    opacity: 1;
+    pointer-events: auto;
   }
   .suggest-grid {
     grid-template-columns: 1fr;

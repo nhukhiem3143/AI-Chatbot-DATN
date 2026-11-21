@@ -28,6 +28,8 @@ export interface StreamResult {
   meta: StreamMeta;
   extra?: Pick<BotReply, "card" | "sources">;
   conversationId?: string | null;
+  /** message_id của câu trả lời bot nếu AI service gửi header X-Message-Id */
+  messageId?: string | null;
 }
 
 export class ChatError extends Error {
@@ -88,10 +90,11 @@ export async function streamChat(args: StreamArgs): Promise<StreamResult> {
   };
 
   const newConvId = res.headers.get("X-Conversation-Id");
+  const messageId = res.headers.get("X-Message-Id");
 
   if (!res.body) {
     onChunk(await res.text());
-    return { meta, conversationId: newConvId };
+    return { meta, conversationId: newConvId, messageId };
   }
 
   const reader = res.body.getReader();
@@ -105,18 +108,61 @@ export async function streamChat(args: StreamArgs): Promise<StreamResult> {
   const tail = decoder.decode();
   if (tail) onChunk(tail);
 
-  return { meta, conversationId: newConvId };
+  return { meta, conversationId: newConvId, messageId };
 }
 
-export async function escalateToAdvisor(messageId: string): Promise<void> {
-  await apiClient.post<void>("/chat/escalate", { messageId });
+/** Chuyển hội thoại cho cố vấn (ghi vào chat_conversations.status). */
+export async function escalateToAdvisor(args: {
+  userId: string;
+  conversationId: string;
+  messageId?: string | null;
+}): Promise<void> {
+  await apiClient.post<void>("/chatbot/escalate", {
+    user_id: args.userId,
+    conversation_id: args.conversationId,
+    message_id: args.messageId ?? null,
+  });
 }
 
-export async function sendFeedback(
-  messageId: string,
-  value: "up" | "down",
-): Promise<void> {
-  await apiClient.post<void>("/chat/feedback", { messageId, value });
+/** value = null nghĩa là bỏ đánh giá (xoá khỏi chat_feedbacks). */
+export async function sendFeedback(args: {
+  userId: string;
+  conversationId: string;
+  messageId: string;
+  value: "up" | "down" | null;
+}): Promise<void> {
+  await apiClient.post<void>("/chatbot/feedback", {
+    user_id: args.userId,
+    conversation_id: args.conversationId,
+    message_id: args.messageId,
+    value: args.value,
+  });
+}
+
+/** Lấy danh sách message_id (DB) của các tin nhắn bot theo thứ tự thời gian. */
+export async function fetchBotMessageIds(convId: string): Promise<string[]> {
+  const meta = await fetchMessageMeta(convId);
+  return meta
+    .filter((m) => m.role !== "user" && m.role !== "advisor")
+    .map((m) => m.message_id);
+}
+
+interface MessageMeta {
+  message_id: string;
+  role: string;
+  rating: number | null;
+}
+
+/** id thật + đánh giá của từng tin nhắn (backend: GET /chatbot/message-meta/:id) */
+async function fetchMessageMeta(convId: string): Promise<MessageMeta[]> {
+  try {
+    const res = await apiClient.get<{ success: boolean; data: MessageMeta[] }>(
+      `/chatbot/message-meta/${convId}`,
+    );
+    return res.success && res.data ? res.data : [];
+  } catch {
+    return [];
+  }
 }
 
 let seq = 0;
@@ -163,10 +209,26 @@ export async function fetchChatHistory(convId: string): Promise<ChatMessage[]> {
       `/chatbot/messages/${convId}`,
     );
     if (res.success && res.data) {
-      return res.data.map((m: any) => ({
+      // API cũ có thể không trả message_id -> lấy từ /message-meta (cùng thứ tự)
+      const needMeta = res.data.some((m: any) => m.message_id == null);
+      const meta = needMeta ? await fetchMessageMeta(convId) : [];
+      const aligned = meta.length === res.data.length;
+      return res.data.map((m: any, i: number) => ({
         id: newId(),
-        role: m.role === "user" ? "user" : "bot",
+        dbId:
+          m.message_id != null
+            ? String(m.message_id)
+            : aligned
+              ? meta[i].message_id
+              : undefined,
+        role:
+          m.role === "user" ? "user" : m.role === "advisor" ? "advisor" : "bot",
         text: m.message,
+        feedback: ((m.rating ?? (aligned ? meta[i].rating : null)) === 1
+          ? "up"
+          : (m.rating ?? (aligned ? meta[i].rating : null)) === -1
+            ? "down"
+            : undefined) as "up" | "down" | undefined,
         time: m.created_at
           ? new Date(m.created_at).toLocaleTimeString("vi-VN", {
               hour: "2-digit",

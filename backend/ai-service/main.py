@@ -5,7 +5,8 @@ import json
 import os
 import re
 import threading
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
+from collections import Counter
 from typing import Generator, List, Optional
 import yaml
 import time 
@@ -248,20 +249,26 @@ def fetch_student_group_data(ma_sv: str, api_group: str, use_cache: bool = True,
         print(f"⚠ Lỗi lấy dữ liệu nhóm {api_group} của SV {ma_sv}: {e}")
         return None
 
-def dispatch(route_out: dict, req: ChatRequest, history: List[dict], msg_id: str = None) -> Generator[str, None, None]: # <--- THÊM msg_id
+def dispatch(route_out: dict, req: ChatRequest, history: List[dict], msg_id: str = None,
+             trace: Optional[dict] = None) -> Generator[str, None, None]:
+    # trace: nơi ghi lại ROUTE THỰC TẾ đã chạy (khác với intent dự đoán) để thống kê Dashboard
+    if trace is None:
+        trace = {}
     action = route_out.get("action")
     api_group = route_out.get("api_group")
     ma_sv = req.ma_sv
 
     # 1. Các câu trả lời cố định
     if action in ("reply", "refuse", "ask_login", "clarify"):
+        trace["mode"] = "direct"
         yield route_out.get("reply") or "Bạn có thể nói rõ hơn được không?"
         return
-        
+
     # 2. Fallback LLM
     if action == "llm_fallback":
         messages = route_out.get("llm_messages")
         if messages:
+            trace["mode"] = "llm"
             yield from stream_llm_messages(messages)
             return
 
@@ -276,9 +283,15 @@ def dispatch(route_out: dict, req: ChatRequest, history: List[dict], msg_id: str
     
     # 5. GỌI SQL (Chỉ lấy full data nếu action là sql hoặc hybrid)
     sql_data = None
+    trace["rag_hit"] = bool(rag_context and str(rag_context).strip())
+    trace["sql_attempted"] = False
     if action in ("sql", "hybrid") and api_group and ma_sv:
         # <--- THÊM TRUYỀN msg_id=msg_id VÀO ĐÂY
+        trace["sql_attempted"] = True
         sql_data = fetch_student_group_data(ma_sv, api_group, use_cache=use_cache, msg_id=msg_id)
+    trace["sql_ok"] = bool(sql_data)
+    # Có dữ liệu SQL thật -> Hybrid (RAG + SQL); ngược lại chỉ dùng RAG (+ snapshot)
+    trace["mode"] = "hybrid" if sql_data else "rag"
 
     # In log debug chế độ
     if sql_data and snapshot_data:
@@ -320,8 +333,31 @@ def generate_title_bg(conv_id: str, question: str):
     except Exception as e:
         print(f"❌ Lỗi sinh title: {e}")
 
+# ================================================================ LOG ROUTE (cho Dashboard)
+ROUTE_LOG_FILE = os.path.join(os.path.dirname(__file__), "route_logs.jsonl")
+_route_log_lock = threading.Lock()
+TZ_OFFSET_H = int(os.getenv("TZ_OFFSET_H", "7"))  # múi giờ hiển thị trên Dashboard
+MODE_LABEL = {
+    "rag": "RAG",
+    "hybrid": "Hybrid (RAG + SQL)",
+    "direct": "Trả lời cố định",
+    "llm": "LLM trực tiếp",
+}
+
+def write_route_log(entry: dict) -> None:
+    """Ghi 1 dòng JSON cho mỗi lượt hỏi. Lỗi ghi log không được làm hỏng luồng chat."""
+    try:
+        entry["ts"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        with _route_log_lock:
+            with open(ROUTE_LOG_FILE, "a", encoding="utf-8") as f:
+                f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    except Exception as e:
+        print(f"⚠ Không ghi được route log: {e}")
+
 @app.post("/api/chat")
 def chat(req: ChatRequest, background_tasks: BackgroundTasks):
+    t_start = time.time()
+    trace: dict = {}
     conv_id = req.conversation_id or f"conv_{uuid.uuid4().hex[:8]}"
     history = get_full_history(conv_id, [t.model_dump() for t in req.history])
     logged_in = bool(req.logged_in or req.ma_sv)
@@ -345,10 +381,34 @@ def chat(req: ChatRequest, background_tasks: BackgroundTasks):
 
     def stream_and_save():
         full_response = ""
-        for chunk in dispatch(route_out, req, history):
-            full_response += chunk
-            yield chunk
-            
+        first_ms = None
+        ok = True
+        try:
+            for chunk in dispatch(route_out, req, history, trace=trace):
+                if first_ms is None:
+                    first_ms = round((time.time() - t_start) * 1000)
+                full_response += chunk
+                yield chunk
+        except Exception:
+            ok = False
+            raise
+        finally:
+            write_route_log({
+                "conv": conv_id,
+                "q": (req.message or "")[:80],
+                "intent": route_out.get("intent"),
+                "route": route_out.get("route"),
+                "action": route_out.get("action"),
+                "api_group": route_out.get("api_group"),
+                "mode": trace.get("mode") or "rag",
+                "rag_hit": trace.get("rag_hit"),
+                "sql_attempted": trace.get("sql_attempted", False),
+                "sql_ok": trace.get("sql_ok"),
+                "first_ms": first_ms,
+                "total_ms": round((time.time() - t_start) * 1000),
+                "ok": ok and bool(full_response),
+            })
+
         if full_response:
             try:
                 from services.cache import push_history_cache
@@ -898,3 +958,90 @@ def evaluate_save(req: EvalSaveRequest):
         json.dump(history, f, ensure_ascii=False, indent=2)
         
     return {"success": True, "message": "Đã lưu đánh giá"}
+
+# ================================================================ THỐNG KÊ DASHBOARD (ADMIN)
+@app.get("/api/admin/stats")
+def admin_stats(days: int = 30):
+    """Thống kê THẬT từ route_logs.jsonl + evaluations.json (không có số giả lập)."""
+    days = max(1, min(days, 90))
+    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+    off = timedelta(hours=TZ_OFFSET_H)
+
+    rows = []
+    if os.path.exists(ROUTE_LOG_FILE):
+        with open(ROUTE_LOG_FILE, "r", encoding="utf-8") as f:
+            for line in f:
+                try:
+                    r = json.loads(line)
+                    t = datetime.strptime(r["ts"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+                except Exception:
+                    continue
+                if t >= cutoff:
+                    r["_local"] = t + off
+                    rows.append(r)
+
+    total = len(rows)
+
+    # Phân loại theo route thực tế
+    mode_cnt = Counter(r.get("mode") or "rag" for r in rows)
+    routes = [{"name": MODE_LABEL.get(m, m), "value": n} for m, n in mode_cnt.most_common()]
+
+    # Chủ đề theo intent (tỷ lệ %)
+    intent_cnt = Counter(r["intent"] for r in rows if r.get("intent"))
+    n_intent = sum(intent_cnt.values())
+    topics = [
+        {"name": k, "value": round(v * 100 / n_intent)}
+        for k, v in intent_cnt.most_common(6)
+    ] if n_intent else []
+
+    # Thời gian phản hồi (đến chữ đầu tiên) theo ngày
+    by_day: dict = {}
+    for r in rows:
+        ms = r.get("first_ms")
+        if ms is None:
+            continue
+        key = r["_local"].strftime("%d/%m")
+        by_day.setdefault(key, []).append(ms)
+    daily = [
+        {"date": k, "avgMs": round(sum(v) / len(v)), "count": len(v)}
+        for k, v in by_day.items()
+    ]
+
+    # Chất lượng xử lý (đo được từ log, KHÔNG phải độ chính xác câu trả lời)
+    def rate(num: int, den: int):
+        return round(num * 100 / den, 1) if den else None
+
+    rag_rows = [r for r in rows if r.get("mode") in ("rag", "hybrid")]
+    sql_rows = [r for r in rows if r.get("sql_attempted")]
+
+    evals = evaluate_list()
+    scores = [e["score"] for e in evals if isinstance(e.get("score"), (int, float))]
+
+    quality = {
+        "ragHitRate": rate(sum(1 for r in rag_rows if r.get("rag_hit")), len(rag_rows)),
+        "sqlOkRate": rate(sum(1 for r in sql_rows if r.get("sql_ok")), len(sql_rows)),
+        "successRate": rate(sum(1 for r in rows if r.get("ok")), total),
+        "evalAvg": round(sum(scores) / len(scores), 2) if scores else None,
+        "evalCount": len(scores),
+    }
+
+    recent = [
+        {
+            "time": r["_local"].strftime("%H:%M"),
+            "date": r["_local"].strftime("%d/%m"),
+            "q": r.get("q") or "",
+            "route": MODE_LABEL.get(r.get("mode") or "rag", "RAG"),
+            "ms": r.get("first_ms") or r.get("total_ms") or 0,
+            "ok": bool(r.get("ok")),
+        }
+        for r in reversed(rows[-8:])
+    ]
+
+    return {
+        "total": total,
+        "routes": routes,
+        "topics": topics,
+        "daily": daily,
+        "quality": quality,
+        "recent": recent,
+    }

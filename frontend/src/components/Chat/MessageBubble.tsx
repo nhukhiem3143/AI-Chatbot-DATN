@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Check,
@@ -20,9 +20,11 @@ interface Props {
   canEscalate?: boolean;
   userInitial?: string;
   isLatest?: boolean;
-  onRate: (id: string, v: "up" | "down") => void;
-  onEscalate: (id: string) => void;
-  onSuggest: (text: string) => void;
+  /** Chế độ chỉ xem (trang cố vấn): ẩn nút Thích / Chuyển cố vấn, chỉ giữ Sao chép */
+  readOnly?: boolean;
+  onRate?: (id: string, v: "up" | "down") => void;
+  onEscalate?: (id: string) => void;
+  onSuggest?: (text: string) => void;
 }
 
 /* Ảnh user: thả file vào src/assets/icons/user.png (hoặc .svg) — tự động dùng */
@@ -95,27 +97,64 @@ function splitParts(raw: string): Part[] {
   return parts;
 }
 
+/* Sao chép an toàn: clipboard API chỉ chạy ở HTTPS/localhost,
+ * còn lại dùng textarea + execCommand làm phương án dự phòng. */
+async function copyText(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    /* rơi xuống phương án dự phòng */
+  }
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "0";
+    ta.style.left = "-9999px";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    const ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
 export default function MessageBubble({
   msg,
   compact,
   canEscalate = true,
   userInitial = "B",
   isLatest,
-  onRate,
-  onEscalate,
-  onSuggest,
+  readOnly = false,
+  onRate = () => {},
+  onEscalate = () => {},
+  onSuggest = () => {},
 }: Props) {
   const [copied, setCopied] = useState(false);
   const parts = useMemo(() => splitParts(msg.text ?? ""), [msg.text]);
 
+  const copyTimer = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (copyTimer.current) window.clearTimeout(copyTimer.current);
+    },
+    [],
+  );
+
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(msg.text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      /* clipboard bị chặn */
-    }
+    const ok = await copyText(msg.text ?? "");
+    if (!ok) return;
+    setCopied(true);
+    if (copyTimer.current) window.clearTimeout(copyTimer.current);
+    copyTimer.current = window.setTimeout(() => setCopied(false), 2000);
   };
 
   if (msg.role === "user") {
@@ -222,27 +261,34 @@ export default function MessageBubble({
 
         {!isAdvisor && (
           <div className="msg-actions">
-            <button onClick={copy} title="Sao chép">
+            <button type="button" onClick={copy} title="Sao chép">
               {copied ? <Check size={13} /> : <Copy size={13} />}
               {!compact && (copied ? "Đã chép" : "Sao chép")}
             </button>
-            <button
-              className={msg.feedback === "up" ? "on" : ""}
-              onClick={() => onRate(msg.id, "up")}
-              title="Hữu ích"
-            >
-              <ThumbsUp size={13} />
-              {!compact && "Hữu ích"}
-            </button>
-            <button
-              className={msg.feedback === "down" ? "on down" : ""}
-              onClick={() => onRate(msg.id, "down")}
-              title="Chưa tốt"
-            >
-              <ThumbsDown size={13} />
-            </button>
-            {canEscalate && (
+            {!readOnly && (
               <button
+                type="button"
+                className={msg.feedback === "up" ? "on" : ""}
+                onClick={() => onRate(msg.id, "up")}
+                title="Hữu ích"
+              >
+                <ThumbsUp size={13} />
+                {!compact && "Hữu ích"}
+              </button>
+            )}
+            {!readOnly && (
+              <button
+                type="button"
+                className={msg.feedback === "down" ? "on down" : ""}
+                onClick={() => onRate(msg.id, "down")}
+                title="Chưa tốt"
+              >
+                <ThumbsDown size={13} />
+              </button>
+            )}
+            {canEscalate && !readOnly && (
+              <button
+                type="button"
                 className={msg.escalated ? "on" : ""}
                 disabled={msg.escalated}
                 onClick={() => onEscalate(msg.id)}

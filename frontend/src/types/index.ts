@@ -31,6 +31,8 @@ export type CardData =
 
 export interface ChatMessage {
   id: string;
+  /** message_id trong bảng chat_messages (dùng cho Thích / Chuyển cố vấn) */
+  dbId?: string;
   role: "user" | "bot" | "advisor";
   text: string;
   time: string;

@@ -94,19 +94,18 @@ export const menus: Record<UserRole, MenuGroup[]> = {
     {
       title: "Công việc",
       items: [
+        { to: "/advisor/reports", label: "Trang chủ", icon: BarChart3 },
         {
           to: "/advisor",
           label: "Hộp thư",
           icon: Inbox,
           end: true,
-          badge: "3",
         },
         {
           to: "/advisor/students",
           label: "Sinh viên phụ trách",
           icon: UsersRound,
         },
-        { to: "/advisor/reports", label: "Báo cáo", icon: BarChart3 },
       ],
     },
   ],

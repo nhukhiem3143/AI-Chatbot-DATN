@@ -14,18 +14,30 @@ const apiLogger = (req, res, next) => {
                 
                 let message_id = req.headers['x-message-id'];
 
-                // Nếu không có header, thử lấy từ DB
                 if (!message_id) {
                     const [rows] = await pool.query('SELECT MAX(message_id) as max_id FROM chat_messages');
-                    message_id = rows[0]?.max_id || null; // Nếu rỗng thì gán null
+                    message_id = rows[0]?.max_id || null;
                 }
 
                 const tool_name = req.path.split('/').pop() || 'unknown';
                 const args = JSON.stringify(req.params || {});
-                const response_data = JSON.stringify(data).substring(0, 5000);
+                
+                // Hàm stringify an toàn (không cắt ngang chuỗi JSON)
+                let response_data = '{}';
+                try {
+                    response_data = JSON.stringify(data);
+                    if (response_data.length > 60000) {
+                        response_data = JSON.stringify({ 
+                            error: "Response too large to log", 
+                            preview: Array.isArray(data) ? `[Array of ${data.length} items]` : "Object" 
+                        });
+                    }
+                } catch (jsonErr) {
+                    response_data = JSON.stringify({ error: "Cannot stringify response", detail: String(jsonErr) });
+                }
+
                 const status = res.statusCode >= 400 ? 'FAILED' : 'SUCCESS';
 
-                // Chèn log (message_id có thể null)
                 await pool.query(`
                     INSERT INTO chat_api_logs (message_id, tool_name, arguments, response, status)
                     VALUES (?, ?, ?, ?, ?)

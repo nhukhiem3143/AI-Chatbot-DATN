@@ -375,3 +375,20 @@
   color: #475569;
   background: #eef2f9;
 }
+
+/* ---------- Trạng thái trống (chưa có dữ liệu) ---------- */
+.empty-note {
+  padding: 28px 12px;
+  text-align: center;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--muted);
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  background: #fafbff;
+}
+.q-none {
+  font-weight: 500;
+  font-size: 12.5px;
+  color: var(--muted);
+}

@@ -95,9 +95,34 @@ async function runDocAction(
   }
 }
 
+/** Thống kê từ ai-service (route thực tế, độ trễ, chất lượng xử lý) */
+export interface AiStats {
+  total: number;
+  routes: { name: string; value: number }[];
+  topics: { name: string; value: number }[];
+  daily: { date: string; avgMs: number; count: number }[];
+  quality: {
+    ragHitRate: number | null;
+    sqlOkRate: number | null;
+    successRate: number | null;
+    evalAvg: number | null;
+    evalCount: number;
+  };
+  recent: {
+    time: string;
+    date: string;
+    q: string;
+    route: string;
+    ms: number;
+    ok: boolean;
+  }[];
+}
+
 export const adminService = {
   /* ---------- Dashboard ---------- */
   getDashboard: () => apiClient.get<DashboardData>("/admin/dashboard"),
+  getAiStats: (days: number) =>
+    aiApiClient.get<AiStats>(`/api/admin/stats?days=${days}`),
 
   /* ---------- Tài liệu RAG ---------- */
   listDocs: () => apiClient.get<DocItem[]>("/admin/documents"),

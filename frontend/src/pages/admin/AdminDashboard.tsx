@@ -19,7 +19,8 @@ import {
   MessageSquare,
   Users,
 } from "lucide-react";
-import { useDashboard, useDocs } from "../../hooks/useAdmin";
+import { useAiStats, useDashboard, useDocs } from "../../hooks/useAdmin";
+import type { DashboardData } from "../../types";
 import StatCard from "../../components/Charts/StatCard";
 import ChartCard from "../../components/Charts/ChartCard";
 import {
@@ -36,77 +37,34 @@ const statusText = {
   down: "Gián đoạn",
 } as const;
 
-/**
- * ===== SỐ LIỆU MINH HỌA (DEMO) =====
- * Những mục này CHƯA có API thật. Khi backend sẵn sàng, thay bằng dữ liệu từ useDashboard().
- *  - conversations / students : đếm từ bảng hội thoại, người dùng
- *  - routes   : đếm theo route THỰC TẾ đã chạy (rag / sql / hybrid / direct), không dùng intent dự đoán
- *  - quality  : kết quả chạy bộ test (không suy ra từ HTTP 200)
- *  - recent   : nhật ký các câu hỏi gần nhất (KHÔNG hiển thị dữ liệu cá nhân)
- */
-const DEMO = {
-  conversations: { value: 1248, delta: 12.5 },
-  students: { value: 436, delta: 8.4 },
-  routes: [
-    { name: "RAG", value: 46 },
-    { name: "SQL", value: 31 },
-    { name: "Hybrid (RAG + SQL)", value: 15 },
-    { name: "Trực tiếp / LLM", value: 8 },
-  ],
-  quality: [
-    { label: "Test case đạt", value: 92.5, text: "92,5%" },
-    { label: "Truy xuất RAG đúng", value: 96.1, text: "96,1%" },
-    { label: "Đối chiếu SQL đạt", value: 98.2, text: "98,2%" },
-    { label: "Đánh giá người dùng", value: 84, text: "4,2/5" },
-  ],
-  recent: [
-    {
-      time: "02:31",
-      q: "Điều kiện tốt nghiệp là gì?",
-      route: "RAG",
-      ms: 1420,
-      ok: true,
-    },
-    {
-      time: "02:28",
-      q: "Điểm kỳ này của tôi",
-      route: "SQL",
-      ms: 980,
-      ok: true,
-    },
-    {
-      time: "02:24",
-      q: "Học lại môn đã đạt có được không?",
-      route: "Hybrid",
-      ms: 2310,
-      ok: true,
-    },
-    { time: "02:19", q: "Bạn là ai", route: "Trực tiếp", ms: 640, ok: true },
-    {
-      time: "02:11",
-      q: "Lịch thi cuối kỳ khoa CNTT",
-      route: "SQL",
-      ms: 3120,
-      ok: false,
-    },
-  ],
-};
+// Thang điểm của trang Đánh giá (EvaluatePage). Đổi nếu bạn chấm theo thang khác.
+const EVAL_MAX = 5;
+
+const fmt1 = (n: number) => n.toFixed(1).replace(".", ",");
 
 const routeClass = (r: string) =>
-  r === "RAG"
+  r.startsWith("RAG")
     ? "rt-rag"
-    : r === "SQL"
-      ? "rt-sql"
-      : r === "Hybrid"
-        ? "rt-hybrid"
-        : "rt-direct";
+    : r.startsWith("Hybrid")
+      ? "rt-hybrid"
+      : "rt-direct";
 
-const Demo = () => <span className="demo-tag">Demo</span>;
+function Empty({ children }: { children: string }) {
+  return <div className="empty-note">{children}</div>;
+}
 
+/**
+ * Toàn bộ số liệu trên trang này là DỮ LIỆU THẬT:
+ *  - data-service  GET /admin/dashboard : hội thoại, tin nhắn, sinh viên, phản hồi, trạng thái DB/AI
+ *  - ai-service    GET /api/admin/stats : route thực tế, độ trễ, RAG/SQL có dữ liệu, đánh giá của admin
+ *  - data-service  GET /admin/documents : kho tài liệu RAG
+ * Chưa có dữ liệu thì hiện trạng thái trống, không điền số giả.
+ */
 export default function AdminDashboard() {
-  const { data, loading } = useDashboard();
+  const { data, loading, error } = useDashboard();
   const { docs, loading: docsLoading } = useDocs();
   const [range, setRange] = useState<7 | 14 | 30>(14);
+  const { stats, error: statsError, loading: statsLoading } = useAiStats(range);
 
   const daily = useMemo(
     () => (data ? data.daily.slice(-range) : []),
@@ -126,7 +84,7 @@ export default function AdminDashboard() {
         updated = new Date(t).toLocaleString("vi-VN");
       }
     }
-    // uploadedAt không parse được (vd "19/11/2026") -> hiện nguyên chuỗi của tài liệu cuối
+    // uploadedAt dạng "dd/mm/yyyy" không parse được -> hiện chuỗi của tài liệu cuối
     if (!updated && docs.length) updated = docs[docs.length - 1].uploadedAt;
     return {
       total: docs.length,
@@ -136,6 +94,32 @@ export default function AdminDashboard() {
     };
   }, [docs]);
 
+  // Thời gian phản hồi trung bình (có trọng số theo số lượt) trong khoảng đang chọn
+  const avgSec = useMemo(() => {
+    const labels = new Set(daily.map((d) => d.date));
+    let sum = 0;
+    let n = 0;
+    for (const s of stats?.daily ?? []) {
+      if (labels.has(s.date)) {
+        sum += s.avgMs * s.count;
+        n += s.count;
+      }
+    }
+    return n ? sum / n / 1000 : 0;
+  }, [daily, stats]);
+
+  if (error) {
+    return (
+      <div className="page">
+        <div className="page-loading">
+          Không tải được số liệu Dashboard.
+          <br />
+          <small>{error}</small>
+        </div>
+      </div>
+    );
+  }
+
   if (loading || !data) {
     return (
       <div className="page">
@@ -144,11 +128,52 @@ export default function AdminDashboard() {
     );
   }
 
+  // Các trường mở rộng do GET /admin/dashboard trả thêm (chưa có trong type DashboardData)
+  const ext = data as DashboardData & {
+    totalConversations?: number;
+    totalStudentsUsed?: number;
+    onlineCount?: number;
+    feedbackCount?: number;
+  };
+
   const totalQuestions = daily.reduce((s, d) => s + d.questions, 0);
-  const avgSec = daily.length
-    ? daily.reduce((s, d) => s + d.avgMs, 0) / daily.length / 1000
-    : 0;
-  const avgText = avgSec.toFixed(1).replace(".", ",");
+
+  // Thang đo chất lượng: null = chưa có dữ liệu để tính
+  const q = stats?.quality;
+  const quality = [
+    {
+      label: "RAG tìm thấy ngữ cảnh",
+      pct: q?.ragHitRate ?? null,
+      text: q?.ragHitRate != null ? `${fmt1(q.ragHitRate)}%` : "",
+    },
+    {
+      label: "SQL trả về dữ liệu",
+      pct: q?.sqlOkRate ?? null,
+      text: q?.sqlOkRate != null ? `${fmt1(q.sqlOkRate)}%` : "",
+    },
+    {
+      label: "Xử lý không lỗi",
+      pct: q?.successRate ?? null,
+      text: q?.successRate != null ? `${fmt1(q.successRate)}%` : "",
+    },
+    {
+      label: "Phản hồi hữu ích (người dùng)",
+      pct: ext.feedbackCount ? data.helpfulRate : null,
+      text: ext.feedbackCount
+        ? `${data.helpfulRate}% · ${ext.feedbackCount} lượt`
+        : "",
+    },
+    {
+      label: "Điểm đánh giá của quản trị viên",
+      pct: q?.evalAvg != null ? (q.evalAvg / EVAL_MAX) * 100 : null,
+      text:
+        q?.evalAvg != null
+          ? `${fmt1(q.evalAvg)}/${EVAL_MAX} · ${q.evalCount} lượt`
+          : "",
+    },
+  ];
+
+  const routeTotal = (stats?.routes ?? []).reduce((s, r) => s + r.value, 0);
 
   return (
     <div className="page">
@@ -182,12 +207,11 @@ export default function AdminDashboard() {
       {/* Hàng 1: 4 thẻ tổng quan */}
       <div className="grid grid-4">
         <StatCard
-          label="Cuộc hội thoại (demo)"
-          value={DEMO.conversations.value.toLocaleString("vi-VN")}
+          label="Cuộc hội thoại"
+          value={(ext.totalConversations ?? 0).toLocaleString("vi-VN")}
           icon={<MessageSquare size={18} />}
           color={COLORS.primary}
-          delta={DEMO.conversations.delta}
-          spark={[40, 55, 48, 70, 66, 90, 100]}
+          sub="Tổng số từ trước đến nay"
         />
         <StatCard
           label="Tổng câu hỏi"
@@ -198,20 +222,24 @@ export default function AdminDashboard() {
           spark={daily.map((d) => d.questions)}
         />
         <StatCard
-          label="SV sử dụng (demo)"
-          value={DEMO.students.value.toLocaleString("vi-VN")}
+          label="SV sử dụng"
+          value={(ext.totalStudentsUsed ?? 0).toLocaleString("vi-VN")}
           icon={<Users size={18} />}
           color={COLORS.violet}
-          delta={DEMO.students.delta}
-          spark={[30, 36, 34, 45, 50, 58, 62]}
+          sub={`${ext.onlineCount ?? data.online} đang online (15 phút)`}
         />
         <StatCard
           label="Phản hồi trung bình"
-          value={`${avgText}s`}
+          value={avgSec > 0 ? `${fmt1(avgSec)}s` : "—"}
           icon={<Clock size={18} />}
           color={COLORS.amber}
-          sub={`Trung bình ${range} ngày`}
-          spark={daily.map((d) => d.avgMs)}
+          sub={
+            avgSec > 0
+              ? "Đến khi bot bắt đầu trả lời"
+              : statsError
+                ? "Không tải được từ AI Service"
+                : "Chưa ghi nhận lượt hỏi nào"
+          }
         />
       </div>
 
@@ -219,7 +247,7 @@ export default function AdminDashboard() {
       <div className="grid grid-main">
         <ChartCard
           title="Lượt câu hỏi theo ngày"
-          subtitle="Tổng câu hỏi và phần bot tự trả lời"
+          subtitle="Tổng câu hỏi và số câu bot đã trả lời"
         >
           <ResponsiveContainer width="100%" height={280}>
             <AreaChart
@@ -255,7 +283,12 @@ export default function AdminDashboard() {
                 tickLine={false}
                 axisLine={false}
               />
-              <YAxis tick={axisTick} tickLine={false} axisLine={false} />
+              <YAxis
+                tick={axisTick}
+                tickLine={false}
+                axisLine={false}
+                allowDecimals={false}
+              />
               <Tooltip contentStyle={tooltipStyle} />
               <Area
                 type="monotone"
@@ -287,47 +320,60 @@ export default function AdminDashboard() {
 
         <ChartCard
           title="Phân loại nguồn xử lý"
-          subtitle="Theo route thực tế đã chạy"
+          subtitle={`Route thực tế đã chạy · ${range} ngày`}
         >
-          <div className="donut-wrap">
-            <ResponsiveContainer width="100%" height={190}>
-              <PieChart>
-                <Pie
-                  data={DEMO.routes}
-                  dataKey="value"
-                  nameKey="name"
-                  innerRadius={58}
-                  outerRadius={84}
-                  paddingAngle={3}
-                  stroke="none"
-                >
-                  {DEMO.routes.map((_, i) => (
-                    <Cell key={i} fill={PALETTE[i % PALETTE.length]} />
-                  ))}
-                </Pie>
-                <Tooltip
-                  contentStyle={tooltipStyle}
-                  formatter={(v: number) => `${v}%`}
-                />
-              </PieChart>
-            </ResponsiveContainer>
-            <div className="donut-center">
-              <b>{DEMO.routes.length}</b>
-              <small>nhóm</small>
-            </div>
-          </div>
-          <ul className="topic-list">
-            {DEMO.routes.map((t, i) => (
-              <li key={t.name}>
-                <i style={{ background: PALETTE[i % PALETTE.length] }} />
-                <span>{t.name}</span>
-                <b>{t.value}%</b>
-              </li>
-            ))}
-          </ul>
-          <div className="demo-note-inline">
-            <Demo /> Số liệu minh họa
-          </div>
+          {statsLoading ? (
+            <Empty>Đang tải...</Empty>
+          ) : statsError ? (
+            <Empty>Không tải được thống kê từ AI Service</Empty>
+          ) : routeTotal === 0 ? (
+            <Empty>
+              Chưa có lượt hỏi nào được ghi nhận. Số liệu sẽ xuất hiện khi sinh
+              viên bắt đầu đặt câu hỏi.
+            </Empty>
+          ) : (
+            <>
+              <div className="donut-wrap">
+                <ResponsiveContainer width="100%" height={190}>
+                  <PieChart>
+                    <Pie
+                      data={stats!.routes}
+                      dataKey="value"
+                      nameKey="name"
+                      innerRadius={58}
+                      outerRadius={84}
+                      paddingAngle={3}
+                      stroke="none"
+                    >
+                      {stats!.routes.map((_, i) => (
+                        <Cell key={i} fill={PALETTE[i % PALETTE.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      contentStyle={tooltipStyle}
+                      formatter={(v: number) => `${v} lượt`}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className="donut-center">
+                  <b>{routeTotal}</b>
+                  <small>lượt hỏi</small>
+                </div>
+              </div>
+              <ul className="topic-list">
+                {stats!.routes.map((t, i) => (
+                  <li key={t.name}>
+                    <i style={{ background: PALETTE[i % PALETTE.length] }} />
+                    <span>{t.name}</span>
+                    <b>{Math.round((t.value * 100) / routeTotal)}%</b>
+                  </li>
+                ))}
+              </ul>
+              <div className="demo-note-inline">
+                Hybrid = có dữ liệu SQL của sinh viên kết hợp ngữ cảnh RAG.
+              </div>
+            </>
+          )}
         </ChartCard>
       </div>
 
@@ -335,24 +381,30 @@ export default function AdminDashboard() {
       <div className="grid grid-main">
         <ChartCard
           title="Chất lượng Chatbot"
-          subtitle="Kết quả chạy bộ kiểm thử và đánh giá người dùng"
+          subtitle="Đo từ log hệ thống, phản hồi người dùng và đánh giá của quản trị viên"
         >
           <div className="q-list">
-            {DEMO.quality.map((m) => (
+            {quality.map((m) => (
               <div key={m.label} className="q-row">
                 <div className="q-top">
                   <span>{m.label}</span>
-                  <b>{m.text}</b>
+                  <b>
+                    {m.pct == null ? (
+                      <small className="q-none">Chưa có dữ liệu</small>
+                    ) : (
+                      m.text
+                    )}
+                  </b>
                 </div>
                 <div className="q-bar">
-                  <i style={{ width: `${m.value}%` }} />
+                  <i style={{ width: `${m.pct ?? 0}%` }} />
                 </div>
               </div>
             ))}
           </div>
           <div className="demo-note-inline">
-            <Demo /> Số liệu minh họa. Chỉ hiển thị thật khi đã có bộ test đánh
-            giá
+            Các chỉ số này đo việc hệ thống xử lý được hay không, không phải độ
+            chính xác của nội dung câu trả lời.
           </div>
         </ChartCard>
 
@@ -379,16 +431,24 @@ export default function AdminDashboard() {
               <small>Tải lên gần nhất</small>
             </div>
           </div>
-          <div className="sub-title">Chủ đề hỏi nhiều</div>
-          <ul className="topic-list">
-            {data.topics.slice(0, 5).map((t, i) => (
-              <li key={t.name}>
-                <i style={{ background: PALETTE[i % PALETTE.length] }} />
-                <span>{t.name}</span>
-                <b>{t.value}%</b>
-              </li>
-            ))}
-          </ul>
+          <div className="sub-title">Chủ đề hỏi nhiều (theo intent)</div>
+          {stats && stats.topics.length > 0 ? (
+            <ul className="topic-list">
+              {stats.topics.slice(0, 5).map((t, i) => (
+                <li key={t.name}>
+                  <i style={{ background: PALETTE[i % PALETTE.length] }} />
+                  <span>{t.name}</span>
+                  <b>{t.value}%</b>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <Empty>
+              {statsError
+                ? "Không tải được thống kê từ AI Service"
+                : "Chưa có dữ liệu"}
+            </Empty>
+          )}
         </ChartCard>
       </div>
 
@@ -396,7 +456,7 @@ export default function AdminDashboard() {
       <div className="grid grid-main">
         <ChartCard
           title="Trạng thái hệ thống"
-          subtitle="AI Service, RAG / ChromaDB, SQL, Redis"
+          subtitle="Kết nối thật tới Database và AI Service"
         >
           <div className="svc-list">
             {data.services.map((s) => (
@@ -414,9 +474,7 @@ export default function AdminDashboard() {
                   >
                     {statusText[s.status]}
                   </span>
-                  <small>
-                    {s.latency} ms · {s.uptime}%
-                  </small>
+                  <small>{s.latency} ms</small>
                 </div>
               </div>
             ))}
@@ -427,46 +485,54 @@ export default function AdminDashboard() {
           title="Hoạt động gần đây"
           subtitle="Câu hỏi mới nhất, route và độ trễ"
         >
-          <div className="log-wrap">
-            <table className="log-table">
-              <thead>
-                <tr>
-                  <th>Giờ</th>
-                  <th>Câu hỏi</th>
-                  <th>Route</th>
-                  <th>Độ trễ</th>
-                  <th>KQ</th>
-                </tr>
-              </thead>
-              <tbody>
-                {DEMO.recent.map((r, i) => (
-                  <tr key={i}>
-                    <td>{r.time}</td>
-                    <td className="log-q" title={r.q}>
-                      {r.q}
-                    </td>
-                    <td>
-                      <span className={`route-badge ${routeClass(r.route)}`}>
-                        {r.route}
-                      </span>
-                    </td>
-                    <td>{r.ms} ms</td>
-                    <td>
-                      <span
-                        className={`badge badge-${r.ok ? "green" : "rose"}`}
-                      >
-                        {r.ok ? "Tốt" : "Lỗi"}
-                      </span>
-                    </td>
+          {statsLoading ? (
+            <Empty>Đang tải...</Empty>
+          ) : !stats || stats.recent.length === 0 ? (
+            <Empty>
+              {statsError
+                ? "Không tải được thống kê từ AI Service"
+                : "Chưa có câu hỏi nào được ghi nhận"}
+            </Empty>
+          ) : (
+            <div className="log-wrap">
+              <table className="log-table">
+                <thead>
+                  <tr>
+                    <th>Giờ</th>
+                    <th>Câu hỏi</th>
+                    <th>Route</th>
+                    <th>Độ trễ</th>
+                    <th>KQ</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="demo-note-inline">
-            <Demo /> Số liệu minh họa. Không hiển thị dữ liệu cá nhân của sinh
-            viên
-          </div>
+                </thead>
+                <tbody>
+                  {stats.recent.map((r, i) => (
+                    <tr key={i}>
+                      <td>
+                        {r.date} {r.time}
+                      </td>
+                      <td className="log-q" title={r.q}>
+                        {r.q}
+                      </td>
+                      <td>
+                        <span className={`route-badge ${routeClass(r.route)}`}>
+                          {r.route}
+                        </span>
+                      </td>
+                      <td>{r.ms} ms</td>
+                      <td>
+                        <span
+                          className={`badge badge-${r.ok ? "green" : "rose"}`}
+                        >
+                          {r.ok ? "Tốt" : "Lỗi"}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </ChartCard>
       </div>
     </div>

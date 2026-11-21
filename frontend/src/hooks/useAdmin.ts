@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { adminService } from "../services/adminService";
+import { adminService, type AiStats } from "../services/adminService";
 import type {
   DashboardData,
   DocActionResult,
@@ -27,6 +27,29 @@ export function useDashboard() {
     };
   }, []);
   return { data, loading: data === null && error === null, error };
+}
+
+/** Thống kê từ ai-service; tải lại khi đổi khoảng ngày. Lỗi không chặn cả trang. */
+export function useAiStats(days: number) {
+  const [stats, setStats] = useState<AiStats | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    setStats(null);
+    setError(null);
+    adminService
+      .getAiStats(days)
+      .then((s) => alive && setStats(s))
+      .catch(
+        (e) =>
+          alive &&
+          setError(e instanceof Error ? e.message : "Lỗi không xác định"),
+      );
+    return () => {
+      alive = false;
+    };
+  }, [days]);
+  return { stats, error, loading: stats === null && error === null };
 }
 
 /**

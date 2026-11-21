@@ -16,6 +16,9 @@ import {
   fetchSuggestions,
   fetchChatHistory,
   fetchConversations,
+  fetchBotMessageIds,
+  sendFeedback,
+  escalateToAdvisor,
   type HistoryTurn,
 } from "../services/chatService";
 import type { ChatMessage, Conversation } from "../types";
@@ -78,6 +81,45 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   // để effect "load tin nhắn" KHÔNG ghi đè state bằng dữ liệu DB
   // (nếu ghi đè, botId bị mất -> gợi ý không gắn được vào tin nhắn)
   const skipLoadRef = useRef<string | null>(null);
+
+  // Các hội thoại đã chuyển cho cố vấn -> poll để nhận câu trả lời của cố vấn
+  const [handoffIds, setHandoffIds] = useState<string[]>([]);
+
+  const patchMsg = useCallback(
+    (convId: string, msgId: string, patch: Partial<ChatMessage>) =>
+      setConversations((cs) =>
+        cs.map((c) =>
+          c.id !== convId
+            ? c
+            : {
+                ...c,
+                messages: c.messages.map((m) =>
+                  m.id === msgId ? { ...m, ...patch } : m,
+                ),
+              },
+        ),
+      ),
+    [],
+  );
+
+  /** Tìm message_id thật (DB) của một tin nhắn bot. */
+  const resolveDbId = useCallback(
+    async (convId: string, msgId: string): Promise<string | null> => {
+      const conv = convRef.current.find((c) => c.id === convId);
+      const msg = conv?.messages.find((m) => m.id === msgId);
+      if (!conv || !msg) return null;
+      if (msg.dbId) return msg.dbId;
+      const botIdx = conv.messages
+        .filter((m) => m.role === "bot")
+        .findIndex((m) => m.id === msgId);
+      if (botIdx < 0) return null;
+      const ids = await fetchBotMessageIds(convId);
+      const found = ids[botIdx] ?? null;
+      if (found) patchMsg(convId, msgId, { dbId: found });
+      return found;
+    },
+    [patchMsg],
+  );
 
   const userId = useMemo(() => {
     if (user?.id) return user.id;
@@ -256,6 +298,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
           meta,
           extra,
           conversationId: newConvId,
+          messageId: streamMessageId,
         } = await streamChat({
           text: clean,
           role: user?.role || "guest",
@@ -300,7 +343,10 @@ export function ChatProvider({ children }: { children: ReactNode }) {
           window.history.replaceState(null, "", `?conv=${newConvId}`);
         }
 
-        upsert(acc || "Mình chưa có câu trả lời...", extra);
+        upsert(
+          acc || "Mình chưa có câu trả lời...",
+          streamMessageId ? { ...extra, dbId: streamMessageId } : extra,
+        );
 
         if (meta.action !== "ask_login" && meta.action !== "refuse") {
           // Gợi ý
@@ -392,6 +438,119 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     },
     [user, studentId, userId],
   );
+  // Thích / Chưa tốt (bấm lại để bỏ đánh giá)
+  const rate = useCallback(
+    (messageId: string, value: "up" | "down") => {
+      const convId = activeRef.current;
+      if (!convId || convId.startsWith("c-")) return;
+      const msg = convRef.current
+        .find((c) => c.id === convId)
+        ?.messages.find((m) => m.id === messageId);
+      if (!msg) return;
+
+      const prev = msg.feedback;
+      const next = prev === value ? undefined : value;
+      patchMsg(convId, messageId, { feedback: next });
+
+      (async () => {
+        try {
+          const dbId = await resolveDbId(convId, messageId);
+          if (!dbId) throw new Error("Không tìm thấy message_id");
+          await sendFeedback({
+            userId,
+            conversationId: convId,
+            messageId: dbId,
+            value: next ?? null,
+          });
+        } catch (e) {
+          warn("rate: lỗi, hoàn tác", e);
+          patchMsg(convId, messageId, { feedback: prev });
+        }
+      })();
+    },
+    [patchMsg, resolveDbId, userId],
+  );
+
+  // Chuyển cho cố vấn
+  const escalate = useCallback(
+    async (messageId: string) => {
+      const convId = activeRef.current;
+      if (!convId || convId.startsWith("c-")) return;
+      patchMsg(convId, messageId, { escalated: true });
+      try {
+        const dbId = await resolveDbId(convId, messageId);
+        await escalateToAdvisor({
+          userId,
+          conversationId: convId,
+          messageId: dbId,
+        });
+        setHandoffIds((ids) => (ids.includes(convId) ? ids : [...ids, convId]));
+        setConversations((cs) =>
+          cs.map((c) =>
+            c.id !== convId
+              ? c
+              : {
+                  ...c,
+                  messages: [
+                    ...c.messages,
+                    {
+                      id: newId(),
+                      role: "bot",
+                      text: "✅ Mình đã chuyển yêu cầu của bạn cho cố vấn học tập. Cố vấn sẽ trả lời ngay trong cuộc trò chuyện này.",
+                      time: timeLabel(),
+                    },
+                  ],
+                },
+          ),
+        );
+      } catch (e) {
+        warn("escalate: lỗi, hoàn tác", e);
+        patchMsg(convId, messageId, { escalated: false });
+        setConversations((cs) =>
+          cs.map((c) =>
+            c.id !== convId
+              ? c
+              : {
+                  ...c,
+                  messages: [
+                    ...c.messages,
+                    {
+                      id: newId(),
+                      role: "bot",
+                      text: "⚠️ Chưa chuyển được cho cố vấn. Hãy đăng nhập tài khoản sinh viên rồi thử lại.",
+                      time: timeLabel(),
+                      error: true,
+                    },
+                  ],
+                },
+          ),
+        );
+      }
+    },
+    [patchMsg, resolveDbId, userId],
+  );
+
+  // Nhận câu trả lời của cố vấn: poll hội thoại đã chuyển
+  useEffect(() => {
+    if (!activeId || !handoffIds.includes(activeId)) return;
+    const timer = window.setInterval(async () => {
+      const fresh = await fetchChatHistory(activeId);
+      setConversations((cs) =>
+        cs.map((c) => {
+          if (c.id !== activeId) return c;
+          const known = new Set(c.messages.map((m) => m.dbId).filter(Boolean));
+          const added = fresh.filter((m) => m.dbId && !known.has(m.dbId));
+          // chỉ lấy tin của cố vấn (tin user/bot đã có sẵn ở state)
+          const advisorNew = added.filter((m) => m.role === "advisor");
+          if (advisorNew.length === 0) return c;
+          playSound("receive");
+          return { ...c, messages: [...c.messages, ...advisorNew] };
+        }),
+      );
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [activeId, handoffIds]);
+
   const renameConversation = useCallback(async (id: string, title: string) => {
     if (id.startsWith("c-")) return; // hội thoại nháp chưa có trên DB
     const prevTitle = convRef.current.find((c) => c.id === id)?.title;
@@ -430,8 +589,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         send,
         newChat,
         renameConversation,
-        rate: () => {},
-        escalate: async () => {},
+        rate,
+        escalate,
       }}
     >
       {children}

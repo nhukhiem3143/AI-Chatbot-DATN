@@ -8,6 +8,7 @@ import {
   Volume2,
   VolumeX,
   Loader2,
+  X,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useChatContext } from "../../context/ChatContext";
@@ -92,15 +93,24 @@ export default function ChatPage({ testMode = false }: { testMode?: boolean }) {
   return (
     <div className="chatpage">
       <aside className={`chat-history ${showHistory ? "open" : ""}`}>
-        <button
-          className="btn btn-primary chat-new"
-          onClick={() => {
-            chat.newChat();
-            setShowHistory(false);
-          }}
-        >
-          <Plus size={16} /> Cuộc trò chuyện mới
-        </button>
+        <div className="chat-history-head">
+          <button
+            className="btn btn-primary chat-new"
+            onClick={() => {
+              chat.newChat();
+              setShowHistory(false);
+            }}
+          >
+            <Plus size={16} /> Cuộc trò chuyện mới
+          </button>
+          <button
+            className="chat-history-close"
+            onClick={() => setShowHistory(false)}
+            aria-label="Đóng lịch sử"
+          >
+            <X size={18} />
+          </button>
+        </div>
         <div className="chat-history-scroll">
           {chat.loadingSidebar ? (
             <div style={{ textAlign: "center", padding: 20, color: "#94a3b8" }}>
@@ -111,6 +121,12 @@ export default function ChatPage({ testMode = false }: { testMode?: boolean }) {
           )}
         </div>
       </aside>
+
+      {/* Bấm ra ngoài để đóng sidebar (chỉ hiện trên mobile) */}
+      <div
+        className={`chat-history-backdrop ${showHistory ? "show" : ""}`}
+        onClick={() => setShowHistory(false)}
+      />
 
       <section className="chat-main">
         <div className="cp-topbar">

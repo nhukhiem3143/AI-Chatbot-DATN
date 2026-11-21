@@ -50,9 +50,11 @@ const authRoutes = require('./src/routes/auth');
 const advisorRoutes = require('./src/routes/advisor');
 const adminRoutes = require('./src/routes/admin'); // <-- THÊM DÒNG NÀY
 const contactRoutes = require('./src/routes/contact'); 
+const advisorChatRoutes = require('./src/routes/advisorChat'); // feedback, escalate, advisor/tickets
 // ==========================================
 // MOUNT ROUTES VÀO APP
 // ==========================================
+app.use('/api/chatbot', advisorChatRoutes); // đặt TRƯỚC chatbotRoutes
 app.use('/api/chatbot', chatbotRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/advisor', advisorRoutes);
