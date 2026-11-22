@@ -1,33 +1,142 @@
 /**
  * advisorService.js  (BACKEND - Node/Express, CommonJS, mysql2/promise)
+ * Đặt tại: src/services/advisorService.js
  *
- * Dùng dữ liệu thật từ: chat_conversations, chat_users, chat_messages,
- * chat_feedbacks, sinh_vien, admin_users (+ bảng mới advisor_notes).
+ * Chat trực tiếp Sinh viên <-> Cố vấn (bảng advisor_messages), tách khỏi chat bot.
+ *  - Sinh viên bấm "Chuyển cho cố vấn" ở tin nhắn bot  => câu hỏi + câu trả lời của bot
+ *    được CHUYỂN TIẾP vào luồng chat với cố vấn (không đổi trạng thái chat bot).
+ *  - Cố vấn thấy danh sách sinh viên (kiểu Zalo): tin mới lên đầu + số tin chưa đọc.
  *
- * Cách gắn vào server (ví dụ):
- *   const { createAdvisorRouter } = require('./services/advisorService');
- *   app.use('/chatbot', createAdvisorRouter({ db: pool, requireAdmin: authAdminMiddleware }));
- *
- * - `db`          : mysql2/promise pool (có .query)
- * - `requireAdmin`: middleware xác thực JWT admin, gán req.user = { id, role }
- *                   (role: 'ADMIN' | 'ADVISOR'). Id = admin_users.id.
+ * Gắn vào server:  app.use('/api/chatbot', require('./src/routes/advisorChat'))
+ *   - `db`          : { query(sql, params) } trả [rows|result, fields] (mysql2/promise)
+ *   - `requireAdmin`: middleware gán req.user = { id, role: 'ADMIN' | 'ADVISOR' }
  */
 const express = require('express');
 
 const httpError = (status, message) => Object.assign(new Error(message), { status });
 
-const STATUS_TO_TAB = { WAITING_ADVISOR: 'new', ADVISOR_ACTIVE: 'doing' };
-const tabOf = (status) => STATUS_TO_TAB[status] || 'done';
+// Ngưỡng cảnh báo học vụ theo GPA tích lũy (chỉnh theo quy chế trường)
+const GPA_WARNING = 2.0;
 
-/* ---------------- Phía sinh viên ---------------- */
+/* ======================================================================
+ * Học tập: GPA, tín chỉ, môn nợ, lịch sử GPA (dữ liệu thật)
+ * ====================================================================== */
+async function loadAcademics(db, maSvList) {
+  const out = new Map();
+  if (!maSvList.length) return out;
 
-/** Sinh viên bấm "Chuyển cho cố vấn" */
-async function escalate(db, { userId, conversationId }) {
+  const [gpaRows] = await db.query(
+    `SELECT ma_sv, nam_hoc, hoc_ky, gpa_hoc_ky, gpa_tich_luy, tong_tin_chi_dat
+       FROM gpa_sinh_vien
+      WHERE ma_sv IN (?)
+      ORDER BY ma_sv, nam_hoc ASC, hoc_ky ASC`,
+    [maSvList],
+  );
+  // Môn nợ = môn đã từng Trượt và chưa có lần nào Đạt
+  const [debtRows] = await db.query(
+    `SELECT kq.ma_sv, COUNT(DISTINCT lhp.ma_mon) AS debts
+       FROM ket_qua_hoc_tap kq
+       JOIN lop_hoc_phan lhp ON lhp.ma_lop_hp = kq.ma_lop_hp
+      WHERE kq.ma_sv IN (?) AND kq.trang_thai = 'Trượt'
+        AND NOT EXISTS (
+          SELECT 1 FROM ket_qua_hoc_tap k2
+            JOIN lop_hoc_phan l2 ON l2.ma_lop_hp = k2.ma_lop_hp
+           WHERE k2.ma_sv = kq.ma_sv AND l2.ma_mon = lhp.ma_mon AND k2.trang_thai = 'Đạt')
+      GROUP BY kq.ma_sv`,
+    [maSvList],
+  );
+
+  for (const id of maSvList) {
+    out.set(id, { gpa: null, credits: null, debts: 0, warning: null, gpaHistory: [] });
+  }
+  for (const r of gpaRows) {
+    const a = out.get(r.ma_sv);
+    if (r.gpa_hoc_ky != null) a.gpaHistory.push(Number(r.gpa_hoc_ky));
+    a.gpa = r.gpa_tich_luy != null ? Number(r.gpa_tich_luy) : a.gpa;
+    a.credits = r.tong_tin_chi_dat != null ? Number(r.tong_tin_chi_dat) : a.credits;
+  }
+  for (const r of debtRows) out.get(r.ma_sv).debts = Number(r.debts);
+  for (const a of out.values()) {
+    a.warning = a.gpa == null ? null : a.gpa < GPA_WARNING ? 'Cảnh báo học vụ' : 'Không';
+  }
+  return out;
+}
+
+/* ======================================================================
+ * Phía sinh viên
+ * ====================================================================== */
+const mapMsg = (m) => ({
+  id: String(m.id),
+  sender: m.sender,
+  kind: m.kind,
+  content: m.content,
+  refQuestion: m.ref_question,
+  at: m.created_at,
+  read: !!m.read_at,
+});
+
+async function getStudent(db, maSv) {
   const [rows] = await db.query(
-    `SELECT c.conversation_id, c.user_id, c.status, u.ma_sv, sv.advisor_id
+    `SELECT sv.ma_sv, sv.ho_ten, sv.advisor_id, a.ho_ten AS advisor_name
+       FROM sinh_vien sv LEFT JOIN admin_users a ON a.id = sv.advisor_id
+      WHERE sv.ma_sv = ?`,
+    [maSv],
+  );
+  if (!rows[0]) throw httpError(404, 'Không tìm thấy sinh viên');
+  return rows[0];
+}
+
+/** Luồng chat của sinh viên với cố vấn; mở trang = đã đọc tin của cố vấn */
+async function studentThread(db, maSv) {
+  const sv = await getStudent(db, maSv);
+  await db.query(
+    `UPDATE advisor_messages SET read_at = NOW()
+      WHERE ma_sv = ? AND sender = 'advisor' AND read_at IS NULL`,
+    [maSv],
+  );
+  const [rows] = await db.query(
+    `SELECT id, sender, kind, content, ref_question, created_at, read_at
+       FROM (SELECT * FROM advisor_messages WHERE ma_sv = ? ORDER BY id DESC LIMIT 300) t
+      ORDER BY id ASC`,
+    [maSv],
+  );
+  return {
+    advisor: sv.advisor_id ? { id: sv.advisor_id, name: sv.advisor_name || 'Cố vấn học tập' } : null,
+    messages: rows.map(mapMsg),
+  };
+}
+
+async function studentUnread(db, maSv) {
+  const [rows] = await db.query(
+    `SELECT COUNT(*) AS n FROM advisor_messages
+      WHERE ma_sv = ? AND sender = 'advisor' AND read_at IS NULL`,
+    [maSv],
+  );
+  return { unread: Number(rows[0].n) || 0 };
+}
+
+async function studentSend(db, maSv, text) {
+  const body = String(text || '').trim();
+  if (!body) throw httpError(400, 'Nội dung trống');
+  const sv = await getStudent(db, maSv);
+  if (!sv.advisor_id) throw httpError(400, 'Bạn chưa được phân công cố vấn');
+  const [ins] = await db.query(
+    `INSERT INTO advisor_messages (ma_sv, advisor_id, sender, kind, content)
+     VALUES (?, ?, 'student', 'text', ?)`,
+    [maSv, sv.advisor_id, body],
+  );
+  return { id: String(ins.insertId) };
+}
+
+/**
+ * "Chuyển cho cố vấn": chuyển tiếp câu trả lời của bot (kèm câu hỏi của sinh viên)
+ * vào luồng chat với cố vấn. KHÔNG đổi trạng thái / không chen vào chat với bot.
+ */
+async function escalate(db, { userId, conversationId, messageId }) {
+  const [rows] = await db.query(
+    `SELECT c.conversation_id, c.user_id, u.ma_sv
        FROM chat_conversations c
        JOIN chat_users u ON u.user_id = c.user_id
-       LEFT JOIN sinh_vien sv ON sv.ma_sv = u.ma_sv
       WHERE c.conversation_id = ?`,
     [conversationId],
   );
@@ -36,17 +145,47 @@ async function escalate(db, { userId, conversationId }) {
   if (userId && conv.user_id !== userId) throw httpError(403, 'Không có quyền');
   if (!conv.ma_sv) throw httpError(400, 'Cần đăng nhập tài khoản sinh viên');
 
-  // Chỉ bỏ qua nếu đã đang chờ / đang được cố vấn xử lý (status NULL hoặc giá trị lạ vẫn chuyển)
-  if (conv.status !== 'WAITING_ADVISOR' && conv.status !== 'ADVISOR_ACTIVE') {
-    await db.query(
-      `UPDATE chat_conversations
-          SET status = 'WAITING_ADVISOR',
-              advisor_id = COALESCE(?, advisor_id),
-              last_activity = NOW()
-        WHERE conversation_id = ?`,
-      [conv.advisor_id, conversationId],
-    );
-  }
+  const sv = await getStudent(db, conv.ma_sv);
+  if (!sv.advisor_id) throw httpError(400, 'Bạn chưa được phân công cố vấn');
+
+  // Tin nhắn bot cần chuyển tiếp (không truyền id thì lấy tin bot gần nhất)
+  const [botRows] = messageId
+    ? await db.query(
+        `SELECT message_id, message, created_at FROM chat_messages
+          WHERE message_id = ? AND conversation_id = ?`,
+        [messageId, conversationId],
+      )
+    : await db.query(
+        `SELECT message_id, message, created_at FROM chat_messages
+          WHERE conversation_id = ? AND role NOT IN ('user', 'advisor')
+          ORDER BY created_at DESC, message_id DESC LIMIT 1`,
+        [conversationId],
+      );
+  const bot = botRows[0];
+  if (!bot) throw httpError(404, 'Không tìm thấy tin nhắn cần chuyển');
+
+  // Tránh chuyển trùng cùng một tin
+  const [dup] = await db.query(
+    `SELECT id FROM advisor_messages WHERE ref_message_id = ? AND kind = 'forward' LIMIT 1`,
+    [bot.message_id],
+  );
+  if (dup[0]) return { ok: true, duplicated: true };
+
+  // Câu hỏi của sinh viên ngay trước câu trả lời đó
+  const [qRows] = await db.query(
+    `SELECT message FROM chat_messages
+      WHERE conversation_id = ? AND role = 'user'
+        AND (created_at < ? OR (created_at = ? AND message_id < ?))
+      ORDER BY created_at DESC, message_id DESC LIMIT 1`,
+    [conversationId, bot.created_at, bot.created_at, bot.message_id],
+  );
+
+  await db.query(
+    `INSERT INTO advisor_messages
+       (ma_sv, advisor_id, sender, kind, content, ref_question, ref_conversation_id, ref_message_id)
+     VALUES (?, ?, 'student', 'forward', ?, ?, ?, ?)`,
+    [conv.ma_sv, sv.advisor_id, bot.message, qRows[0]?.message ?? null, conversationId, bot.message_id],
+  );
   return { ok: true };
 }
 
@@ -90,136 +229,120 @@ async function listMessageMeta(db, conversationId) {
   }));
 }
 
-/* ---------------- Phía cố vấn ---------------- */
+/* ======================================================================
+ * Phía cố vấn
+ * ====================================================================== */
+const scopeSql = (advisor) =>
+  advisor.role === 'ADMIN' ? { sql: '1=1', params: [] } : { sql: 'sv.advisor_id = ?', params: [advisor.id] };
 
-function visibilityClause(advisor) {
-  // ADMIN thấy tất cả; ADVISOR thấy ticket của mình + ticket chưa ai nhận
-  // + sinh viên thuộc lớp do cố vấn này phụ trách (sinh_vien.advisor_id)
-  if (advisor.role === 'ADMIN') return { sql: '1=1', params: [] };
-  return {
-    sql: `(c.advisor_id = ?
-           OR c.user_id IN (SELECT u2.user_id FROM chat_users u2
-                              JOIN sinh_vien s2 ON s2.ma_sv = u2.ma_sv
-                             WHERE s2.advisor_id = ?)
-           OR (c.advisor_id IS NULL AND c.status = 'WAITING_ADVISOR'))`,
-    params: [advisor.id, advisor.id],
-  };
-}
-
-// Ngưỡng cảnh báo học vụ theo GPA tích lũy (chỉnh theo quy chế trường)
-const GPA_WARNING = 2.0;
-
-/** GPA, tín chỉ, môn nợ, lịch sử GPA theo từng sinh viên (dữ liệu thật) */
-async function loadAcademics(db, maSvList) {
-  const out = new Map();
-  if (!maSvList.length) return out;
-
-  const [gpaRows] = await db.query(
-    `SELECT ma_sv, nam_hoc, hoc_ky, gpa_hoc_ky, gpa_tich_luy, tong_tin_chi_dat
-       FROM gpa_sinh_vien
-      WHERE ma_sv IN (?)
-      ORDER BY ma_sv, nam_hoc ASC, hoc_ky ASC`,
-    [maSvList],
-  );
-  // Môn nợ = môn đã từng Trượt và chưa có lần nào Đạt
-  const [debtRows] = await db.query(
-    `SELECT kq.ma_sv, COUNT(DISTINCT lhp.ma_mon) AS debts
-       FROM ket_qua_hoc_tap kq
-       JOIN lop_hoc_phan lhp ON lhp.ma_lop_hp = kq.ma_lop_hp
-      WHERE kq.ma_sv IN (?) AND kq.trang_thai = 'Trượt'
-        AND NOT EXISTS (
-          SELECT 1 FROM ket_qua_hoc_tap k2
-            JOIN lop_hoc_phan l2 ON l2.ma_lop_hp = k2.ma_lop_hp
-           WHERE k2.ma_sv = kq.ma_sv AND l2.ma_mon = lhp.ma_mon AND k2.trang_thai = 'Đạt')
-      GROUP BY kq.ma_sv`,
-    [maSvList],
-  );
-
-  for (const id of maSvList) {
-    out.set(id, { gpa: null, credits: null, debts: 0, warning: null, gpaHistory: [] });
-  }
-  for (const r of gpaRows) {
-    const a = out.get(r.ma_sv);
-    if (r.gpa_hoc_ky != null) a.gpaHistory.push(Number(r.gpa_hoc_ky));
-    // dòng cuối cùng (kỳ mới nhất) quyết định GPA / tín chỉ hiện tại
-    a.gpa = r.gpa_tich_luy != null ? Number(r.gpa_tich_luy) : a.gpa;
-    a.credits = r.tong_tin_chi_dat != null ? Number(r.tong_tin_chi_dat) : a.credits;
-  }
-  for (const r of debtRows) out.get(r.ma_sv).debts = Number(r.debts);
-  for (const a of out.values()) {
-    a.warning = a.gpa == null ? null : a.gpa < GPA_WARNING ? 'Cảnh báo học vụ' : 'Không';
-  }
-  return out;
-}
-
-async function listTickets(db, advisor) {
-  const vis = visibilityClause(advisor);
+async function assertStudent(db, advisor, maSv) {
   const [rows] = await db.query(
-    `SELECT c.conversation_id, c.title, c.status, c.last_activity, c.advisor_id,
-            u.user_id, u.ma_sv,
-            COALESCE(sv.ho_ten, u.ho_ten, 'Khách') AS ho_ten,
-            sv.email, sv.sdt, sv.ma_ctdt, sv.nam_nhap_hoc, sv.trang_thai,
-            sv.ma_lop, l.ten_lop,
-            (SELECT COUNT(*) FROM chat_feedbacks f
-               JOIN chat_messages m ON m.message_id = f.message_id
-              WHERE m.conversation_id = c.conversation_id AND f.rating = -1) AS dislikes
-       FROM chat_conversations c
-       JOIN chat_users u ON u.user_id = c.user_id
-       LEFT JOIN sinh_vien sv ON sv.ma_sv = u.ma_sv
-       LEFT JOIN lop_sinh_hoat l ON l.ma_lop = sv.ma_lop
-      WHERE (c.status IN ('WAITING_ADVISOR', 'ADVISOR_ACTIVE')
-             OR (c.advisor_id IS NOT NULL AND c.status IN ('BOT', 'CLOSED')))
-        AND ${vis.sql}
-      ORDER BY c.last_activity DESC
-      LIMIT 200`,
-    vis.params,
+    `SELECT sv.ma_sv, sv.ho_ten, sv.email, sv.sdt, sv.trang_thai, sv.nam_nhap_hoc,
+            sv.ma_ctdt, sv.ma_lop, sv.advisor_id, l.ten_lop
+       FROM sinh_vien sv LEFT JOIN lop_sinh_hoat l ON l.ma_lop = sv.ma_lop
+      WHERE sv.ma_sv = ?`,
+    [maSv],
   );
+  const sv = rows[0];
+  if (!sv) throw httpError(404, 'Không tìm thấy sinh viên');
+  if (advisor.role !== 'ADMIN' && sv.advisor_id !== advisor.id) throw httpError(403, 'Sinh viên không thuộc bạn phụ trách');
+  return sv;
+}
 
-  const academics = await loadAcademics(db, [...new Set(rows.map((r) => r.ma_sv).filter(Boolean))]);
+const preview = (r) => {
+  if (r.last_kind === 'forward') return 'Đã chuyển tiếp câu trả lời của bot';
+  const t = String(r.last_content || '').replace(/\s+/g, ' ').trim();
+  return t.length > 70 ? `${t.slice(0, 70)}…` : t;
+};
 
+/** Danh sách sinh viên kiểu Zalo: có tin mới nhất lên đầu, kèm số tin chưa đọc */
+async function listContacts(db, advisor) {
+  const sc = scopeSql(advisor);
+  const [rows] = await db.query(
+    `SELECT sv.ma_sv, sv.ho_ten, sv.ma_lop, l.ten_lop,
+            lm.sender AS last_sender, lm.kind AS last_kind, lm.content AS last_content,
+            lm.created_at AS last_at,
+            (SELECT COUNT(*) FROM advisor_messages x
+              WHERE x.ma_sv = sv.ma_sv AND x.sender = 'student' AND x.read_at IS NULL) AS unread
+       FROM sinh_vien sv
+       LEFT JOIN lop_sinh_hoat l ON l.ma_lop = sv.ma_lop
+       LEFT JOIN advisor_messages lm
+              ON lm.id = (SELECT MAX(id) FROM advisor_messages WHERE ma_sv = sv.ma_sv)
+      WHERE ${sc.sql}
+      ORDER BY lm.created_at DESC, sv.ho_ten ASC
+      LIMIT 2000`,
+    sc.params,
+  );
   return rows.map((r) => ({
-    id: r.conversation_id,
-    title: r.title,
-    status: tabOf(r.status),
-    lastActivity: r.last_activity,
-    student: r.ho_ten,
     maSv: r.ma_sv,
-    reason:
-      academics.get(r.ma_sv)?.warning === 'Cảnh báo học vụ'
-        ? 'Cảnh báo học vụ'
-        : r.dislikes > 0
-          ? 'Bot chưa giải đáp được'
-          : 'Sinh viên yêu cầu gặp cố vấn',
-    profile: {
-      maSv: r.ma_sv,
-      email: r.email,
-      sdt: r.sdt,
-      maCtdt: r.ma_ctdt,
-      namNhapHoc: r.nam_nhap_hoc,
-      trangThai: r.trang_thai,
-      maLop: r.ma_lop,
-      tenLop: r.ten_lop,
-      ...(academics.get(r.ma_sv) || { gpa: null, credits: null, debts: null, warning: null, gpaHistory: [] }),
-    },
+    hoTen: r.ho_ten,
+    maLop: r.ma_lop,
+    tenLop: r.ten_lop,
+    lastContent: r.last_at ? preview(r) : '',
+    lastSender: r.last_sender,
+    lastAt: r.last_at,
+    unread: Number(r.unread) || 0,
   }));
 }
 
-/** Sinh viên do cố vấn phụ trách (theo sinh_vien.advisor_id = lớp); ADMIN thấy tất cả */
+/** Mở chat với 1 sinh viên: đánh dấu đã đọc, trả tin nhắn + hồ sơ */
+async function chatDetail(db, advisor, maSv) {
+  const sv = await assertStudent(db, advisor, maSv);
+  await db.query(
+    `UPDATE advisor_messages SET read_at = NOW()
+      WHERE ma_sv = ? AND sender = 'student' AND read_at IS NULL`,
+    [maSv],
+  );
+  const [rows] = await db.query(
+    `SELECT id, sender, kind, content, ref_question, created_at, read_at
+       FROM (SELECT * FROM advisor_messages WHERE ma_sv = ? ORDER BY id DESC LIMIT 300) t
+      ORDER BY id ASC`,
+    [maSv],
+  );
+  const acad = (await loadAcademics(db, [maSv])).get(maSv);
+  return {
+    profile: {
+      maSv: sv.ma_sv,
+      hoTen: sv.ho_ten,
+      email: sv.email,
+      sdt: sv.sdt,
+      trangThai: sv.trang_thai,
+      namNhapHoc: sv.nam_nhap_hoc,
+      maCtdt: sv.ma_ctdt,
+      maLop: sv.ma_lop,
+      tenLop: sv.ten_lop,
+      ...acad,
+    },
+    messages: rows.map(mapMsg),
+  };
+}
+
+async function advisorSend(db, advisor, maSv, text) {
+  const body = String(text || '').trim();
+  if (!body) throw httpError(400, 'Nội dung trống');
+  await assertStudent(db, advisor, maSv);
+  const [ins] = await db.query(
+    `INSERT INTO advisor_messages (ma_sv, advisor_id, sender, kind, content)
+     VALUES (?, ?, 'advisor', 'text', ?)`,
+    [maSv, advisor.id, body],
+  );
+  return { id: String(ins.insertId) };
+}
+
+/** Trang "Sinh viên phụ trách" */
 async function listStudents(db, advisor) {
-  const isAdmin = advisor.role === 'ADMIN';
+  const sc = scopeSql(advisor);
   const [rows] = await db.query(
     `SELECT sv.ma_sv, sv.ho_ten, sv.email, sv.sdt, sv.trang_thai, sv.nam_nhap_hoc,
             sv.ma_ctdt, sv.ma_lop, l.ten_lop,
-            (SELECT COUNT(*) FROM chat_conversations c
-               JOIN chat_users u ON u.user_id = c.user_id
-              WHERE u.ma_sv = sv.ma_sv
-                AND c.status IN ('WAITING_ADVISOR', 'ADVISOR_ACTIVE')) AS open_tickets
+            (SELECT COUNT(*) FROM advisor_messages m
+              WHERE m.ma_sv = sv.ma_sv AND m.sender = 'student' AND m.read_at IS NULL) AS unread
        FROM sinh_vien sv
        LEFT JOIN lop_sinh_hoat l ON l.ma_lop = sv.ma_lop
-      WHERE ${isAdmin ? '1=1' : 'sv.advisor_id = ?'}
+      WHERE ${sc.sql}
       ORDER BY sv.ma_lop, sv.ho_ten
       LIMIT 2000`,
-    isAdmin ? [] : [advisor.id],
+    sc.params,
   );
   const acad = await loadAcademics(db, rows.map((r) => r.ma_sv));
   return rows.map((r) => ({
@@ -232,26 +355,34 @@ async function listStudents(db, advisor) {
     maCtdt: r.ma_ctdt,
     maLop: r.ma_lop,
     tenLop: r.ten_lop,
-    openTickets: Number(r.open_tickets) || 0,
+    unread: Number(r.unread) || 0,
     ...acad.get(r.ma_sv),
   }));
 }
 
-/** Số liệu báo cáo cho cố vấn */
+/** Trang "Báo cáo" */
 async function report(db, advisor) {
   const students = await listStudents(db, advisor);
-  const tickets = await listTickets(db, advisor);
-  const isAdmin = advisor.role === 'ADMIN';
+  const sc = scopeSql(advisor);
 
+  const [chatRows] = await db.query(
+    `SELECT COUNT(DISTINCT m.ma_sv) AS active,
+            COALESCE(SUM(m.kind = 'forward'), 0) AS forwarded,
+            COALESCE(SUM(m.created_at >= NOW() - INTERVAL 7 DAY), 0) AS week,
+            COALESCE(SUM(m.sender = 'student' AND m.read_at IS NULL), 0) AS unread
+       FROM advisor_messages m JOIN sinh_vien sv ON sv.ma_sv = m.ma_sv
+      WHERE ${sc.sql}`,
+    sc.params,
+  );
   const [fbRows] = await db.query(
     `SELECT COALESCE(SUM(f.rating = 1), 0) AS up, COALESCE(SUM(f.rating = -1), 0) AS down
        FROM chat_feedbacks f
        JOIN chat_messages m ON m.message_id = f.message_id
        JOIN chat_conversations c ON c.conversation_id = m.conversation_id
        JOIN chat_users u ON u.user_id = c.user_id
-       JOIN sinh_vien s ON s.ma_sv = u.ma_sv
-      WHERE ${isAdmin ? '1=1' : 's.advisor_id = ?'}`,
-    isAdmin ? [] : [advisor.id],
+       JOIN sinh_vien sv ON sv.ma_sv = u.ma_sv
+      WHERE ${sc.sql}`,
+    sc.params,
   );
 
   const withGpa = students.filter((s) => s.gpa != null);
@@ -265,6 +396,7 @@ async function report(db, advisor) {
     if (s.gpa != null) { c.gpaSum += s.gpa; c.gpaN += 1; }
     if (s.warning === 'Cảnh báo học vụ') c.warning += 1;
   }
+  const c = chatRows[0] || {};
 
   return {
     totals: {
@@ -272,12 +404,13 @@ async function report(db, advisor) {
       avgGpa: withGpa.length ? Number((withGpa.reduce((a, s) => a + s.gpa, 0) / withGpa.length).toFixed(2)) : null,
       warning: students.filter((s) => s.warning === 'Cảnh báo học vụ').length,
       withDebts: students.filter((s) => s.debts > 0).length,
-      openTickets: tickets.filter((t) => t.status !== 'done').length,
+      unread: Number(c.unread) || 0,
     },
-    tickets: {
-      new: tickets.filter((t) => t.status === 'new').length,
-      doing: tickets.filter((t) => t.status === 'doing').length,
-      done: tickets.filter((t) => t.status === 'done').length,
+    chat: {
+      activeStudents: Number(c.active) || 0,
+      forwarded: Number(c.forwarded) || 0,
+      week: Number(c.week) || 0,
+      unread: Number(c.unread) || 0,
     },
     gpaBuckets: [
       { label: '< 2.0', value: bucket(0, 2.0) },
@@ -286,11 +419,11 @@ async function report(db, advisor) {
       { label: '3.2 - 3.59', value: bucket(3.2, 3.6) },
       { label: '≥ 3.6', value: bucket(3.6, 99) },
     ],
-    byClass: [...byClass.values()].map((c) => ({
-      lop: c.lop,
-      students: c.students,
-      avgGpa: c.gpaN ? Number((c.gpaSum / c.gpaN).toFixed(2)) : null,
-      warning: c.warning,
+    byClass: [...byClass.values()].map((x) => ({
+      lop: x.lop,
+      students: x.students,
+      avgGpa: x.gpaN ? Number((x.gpaSum / x.gpaN).toFixed(2)) : null,
+      warning: x.warning,
     })),
     feedback: { up: Number(fbRows[0]?.up) || 0, down: Number(fbRows[0]?.down) || 0 },
     atRisk: withGpa
@@ -301,102 +434,9 @@ async function report(db, advisor) {
   };
 }
 
-async function getTicket(db, advisor, conversationId) {
-  const vis = visibilityClause(advisor);
-  const [convRows] = await db.query(
-    `SELECT c.conversation_id FROM chat_conversations c
-      WHERE c.conversation_id = ? AND ${vis.sql}`,
-    [conversationId, ...vis.params],
-  );
-  if (!convRows[0]) throw httpError(404, 'Không tìm thấy yêu cầu');
-
-  const [msgs] = await db.query(
-    `SELECT message_id, role, message, created_at
-       FROM chat_messages
-      WHERE conversation_id = ?
-      ORDER BY created_at ASC, message_id ASC`,
-    [conversationId],
-  );
-  const [notes] = await db.query(
-    'SELECT note FROM advisor_notes WHERE conversation_id = ?',
-    [conversationId],
-  );
-  return {
-    messages: msgs.map((m) => ({
-      id: String(m.message_id),
-      from: m.role === 'user' ? 'student' : m.role === 'advisor' ? 'advisor' : 'bot',
-      text: m.message,
-      at: m.created_at,
-    })),
-    note: notes[0]?.note || '',
-  };
-}
-
-/** Tiếp quản: WAITING_ADVISOR -> ADVISOR_ACTIVE */
-async function takeOver(db, advisor, conversationId) {
-  const [res] = await db.query(
-    `UPDATE chat_conversations
-        SET status = 'ADVISOR_ACTIVE', advisor_id = ?, last_activity = NOW()
-      WHERE conversation_id = ? AND status IN ('WAITING_ADVISOR', 'ADVISOR_ACTIVE')
-        AND (advisor_id IS NULL OR advisor_id = ? OR ? = 'ADMIN')`,
-    [advisor.id, conversationId, advisor.id, advisor.role],
-  );
-  if (!res.affectedRows) throw httpError(409, 'Yêu cầu đã được người khác tiếp quản');
-  return { ok: true };
-}
-
-/** Cố vấn gửi tin: lưu role='advisor' để sinh viên thấy khi tải/poll lịch sử */
-async function reply(db, advisor, conversationId, text) {
-  const body = String(text || '').trim();
-  if (!body) throw httpError(400, 'Nội dung trống');
-
-  const [rows] = await db.query(
-    'SELECT status, advisor_id FROM chat_conversations WHERE conversation_id = ?',
-    [conversationId],
-  );
-  const conv = rows[0];
-  if (!conv) throw httpError(404, 'Không tìm thấy hội thoại');
-  if (conv.advisor_id && conv.advisor_id !== advisor.id && advisor.role !== 'ADMIN') {
-    throw httpError(403, 'Yêu cầu thuộc cố vấn khác');
-  }
-
-  const [ins] = await db.query(
-    `INSERT INTO chat_messages (conversation_id, role, message, created_at)
-     VALUES (?, 'advisor', ?, NOW())`,
-    [conversationId, body],
-  );
-  await db.query(
-    `UPDATE chat_conversations
-        SET status = 'ADVISOR_ACTIVE', advisor_id = ?, last_activity = NOW()
-      WHERE conversation_id = ?`,
-    [advisor.id, conversationId],
-  );
-  return { ok: true, id: String(ins.insertId) };
-}
-
-/** Trả lại cho bot -> status = BOT (vẫn nằm ở tab "Đã xong" vì advisor_id còn giữ) */
-async function giveBack(db, advisor, conversationId) {
-  const [res] = await db.query(
-    `UPDATE chat_conversations
-        SET status = 'BOT', advisor_id = COALESCE(advisor_id, ?), last_activity = NOW()
-      WHERE conversation_id = ?`,
-    [advisor.id, conversationId],
-  );
-  if (!res.affectedRows) throw httpError(404, 'Không tìm thấy hội thoại');
-  return { ok: true };
-}
-
-async function saveNote(db, conversationId, note) {
-  await db.query(
-    `INSERT INTO advisor_notes (conversation_id, note) VALUES (?, ?)
-     ON DUPLICATE KEY UPDATE note = VALUES(note)`,
-    [conversationId, String(note ?? '')],
-  );
-  return { ok: true };
-}
-
-/* ---------------- Router ---------------- */
-
+/* ======================================================================
+ * Router
+ * ====================================================================== */
 function createAdvisorRouter({ db, requireAdmin }) {
   const router = express.Router();
   const wrap = (fn) => async (req, res) => {
@@ -409,9 +449,13 @@ function createAdvisorRouter({ db, requireAdmin }) {
   };
   const advisorOf = (req) => ({ id: req.user.id, role: req.user.role });
 
-  // Sinh viên
+  // --- Chat với bot: đánh giá + chuyển tiếp cho cố vấn
   router.post('/escalate', wrap((req) =>
-    escalate(db, { userId: req.body.user_id, conversationId: req.body.conversation_id })));
+    escalate(db, {
+      userId: req.body.user_id,
+      conversationId: req.body.conversation_id,
+      messageId: req.body.message_id,
+    })));
   router.post('/feedback', wrap((req) =>
     setFeedback(db, {
       userId: req.body.user_id,
@@ -419,18 +463,19 @@ function createAdvisorRouter({ db, requireAdmin }) {
       messageId: req.body.message_id,
       value: req.body.value,
     })));
-
   router.get('/message-meta/:id', wrap((req) => listMessageMeta(db, req.params.id)));
 
-  // Cố vấn
+  // --- Sinh viên <-> cố vấn (trang "Nhắn cố vấn")
+  router.get('/student-advisor/:maSv', wrap((req) => studentThread(db, req.params.maSv)));
+  router.get('/student-advisor/:maSv/unread', wrap((req) => studentUnread(db, req.params.maSv)));
+  router.post('/student-advisor/:maSv/send', wrap((req) => studentSend(db, req.params.maSv, req.body.text)));
+
+  // --- Cố vấn
+  router.get('/advisor/contacts', requireAdmin, wrap((req) => listContacts(db, advisorOf(req))));
+  router.get('/advisor/chat/:maSv', requireAdmin, wrap((req) => chatDetail(db, advisorOf(req), req.params.maSv)));
+  router.post('/advisor/chat/:maSv/send', requireAdmin, wrap((req) => advisorSend(db, advisorOf(req), req.params.maSv, req.body.text)));
   router.get('/advisor/students', requireAdmin, wrap((req) => listStudents(db, advisorOf(req))));
   router.get('/advisor/reports', requireAdmin, wrap((req) => report(db, advisorOf(req))));
-  router.get('/advisor/tickets', requireAdmin, wrap((req) => listTickets(db, advisorOf(req))));
-  router.get('/advisor/tickets/:id', requireAdmin, wrap((req) => getTicket(db, advisorOf(req), req.params.id)));
-  router.post('/advisor/tickets/:id/take', requireAdmin, wrap((req) => takeOver(db, advisorOf(req), req.params.id)));
-  router.post('/advisor/tickets/:id/reply', requireAdmin, wrap((req) => reply(db, advisorOf(req), req.params.id, req.body.text)));
-  router.post('/advisor/tickets/:id/give-back', requireAdmin, wrap((req) => giveBack(db, advisorOf(req), req.params.id)));
-  router.post('/advisor/tickets/:id/note', requireAdmin, wrap((req) => saveNote(db, req.params.id, req.body.note)));
 
   return router;
 }
@@ -440,12 +485,11 @@ module.exports = {
   escalate,
   setFeedback,
   listMessageMeta,
-  listTickets,
+  studentThread,
+  studentSend,
+  listContacts,
+  chatDetail,
+  advisorSend,
   listStudents,
   report,
-  getTicket,
-  takeOver,
-  reply,
-  giveBack,
-  saveNote,
 };

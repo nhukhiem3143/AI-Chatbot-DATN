@@ -63,7 +63,7 @@ export interface AdvisorStudent {
   maCtdt: string | null;
   maLop: string | null;
   tenLop: string | null;
-  openTickets: number;
+  unread: number;
   gpa: number | null;
   credits: number | null;
   debts: number;
@@ -77,9 +77,14 @@ export interface AdvisorReport {
     avgGpa: number | null;
     warning: number;
     withDebts: number;
-    openTickets: number;
+    unread: number;
   };
-  tickets: { new: number; doing: number; done: number };
+  chat: {
+    activeStudents: number;
+    forwarded: number;
+    week: number;
+    unread: number;
+  };
   gpaBuckets: { label: string; value: number }[];
   byClass: {
     lop: string;

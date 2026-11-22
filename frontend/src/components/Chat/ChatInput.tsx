@@ -1,12 +1,14 @@
 import { useRef, useState, type KeyboardEvent } from "react";
-import { ArrowUp, FileText, Paperclip, X } from "lucide-react";
-import FileUploader from "../../pages/admin/FileUploader";
+import { Send } from "lucide-react";
+import "./ChatInput.css";
 
 interface Props {
+  // Giữ chữ ký cũ (text, files) để ChatPage/ChatWidget không phải sửa; files luôn là []
   onSend: (text: string, files: File[]) => void;
   disabled?: boolean;
   placeholder?: string;
   compact?: boolean;
+  /** @deprecated đã bỏ tính năng gửi file, giữ lại để không lỗi TypeScript nếu nơi khác còn truyền */
   allowAttach?: boolean;
 }
 
@@ -15,19 +17,16 @@ export default function ChatInput({
   disabled,
   placeholder = "Nhập câu hỏi...",
   compact,
-  allowAttach = true,
 }: Props) {
   const [text, setText] = useState("");
-  const [files, setFiles] = useState<File[]>([]);
   const areaRef = useRef<HTMLTextAreaElement>(null);
 
-  const canSend = !disabled && (text.trim().length > 0 || files.length > 0);
+  const canSend = !disabled && text.trim().length > 0;
 
   const submit = () => {
     if (!canSend) return;
-    onSend(text, files);
+    onSend(text, []);
     setText("");
-    setFiles([]);
     if (areaRef.current) areaRef.current.style.height = "auto";
   };
 
@@ -45,29 +44,7 @@ export default function ChatInput({
 
   return (
     <div className={`chat-input ${compact ? "compact" : ""}`}>
-      {files.length > 0 && (
-        <div className="chat-files">
-          {files.map((f, i) => (
-            <span key={f.name + i} className="chat-file-chip">
-              <FileText size={13} /> {f.name}
-              <button
-                onClick={() => setFiles((fs) => fs.filter((_, j) => j !== i))}
-                aria-label="Bỏ tệp"
-              >
-                <X size={12} />
-              </button>
-            </span>
-          ))}
-        </div>
-      )}
       <div className="chat-input-row">
-        {allowAttach && (
-          <FileUploader onFiles={(f) => setFiles((old) => [...old, ...f])}>
-            <span className="chat-icon-btn">
-              <Paperclip size={18} />
-            </span>
-          </FileUploader>
-        )}
         <textarea
           ref={areaRef}
           rows={1}
@@ -85,7 +62,7 @@ export default function ChatInput({
           onClick={submit}
           aria-label="Gửi"
         >
-          <ArrowUp size={18} />
+          <Send size={16} />
         </button>
       </div>
     </div>

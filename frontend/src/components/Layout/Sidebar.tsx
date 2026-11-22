@@ -1,6 +1,7 @@
 import { NavLink, Link } from "react-router-dom";
 import { Bot, X, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
+import { useUnread } from "../../context/UnreadContext";
 import { menus, sidebarTitle } from "./menus";
 import logo from "../../assets/icons/logo-side.png";
 
@@ -27,10 +28,19 @@ interface Props {
 
 export default function Sidebar({ open, onClose, collapsed, onToggle }: Props) {
   const { user } = useAuth();
+  const { count: unread } = useUnread();
   if (!user) return null;
   const groups = menus[user.role];
   // const initials = user.name.split(" ").slice(-1)[0]?.[0] ?? "U";
   const toggleLabel = collapsed ? "Mở rộng thanh bên" : "Thu gọn thanh bên";
+
+  // Mục menu hiển thị số tin chưa đọc
+  const unreadRoute =
+    user.role === "advisor"
+      ? "/advisor"
+      : user.role === "student"
+        ? "/student/advisor"
+        : null;
 
   // Ưu tiên ảnh cá nhân của user, nếu không có thì lấy ảnh theo role, cuối cùng fallback về chữ cái
   // const userAvatarUrl =
@@ -98,6 +108,11 @@ export default function Sidebar({ open, onClose, collapsed, onToggle }: Props) {
                   <it.icon size={20} />
                   <span className="sidebar-label">{it.label}</span>
                   {it.badge && <em className="sidebar-badge">{it.badge}</em>}
+                  {it.to === unreadRoute && unread > 0 && (
+                    <em className="sidebar-badge sidebar-badge-unread">
+                      {unread > 99 ? "99+" : unread}
+                    </em>
+                  )}
                 </NavLink>
               ))}
             </div>

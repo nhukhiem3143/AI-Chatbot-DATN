@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Line, LineChart, ResponsiveContainer, Tooltip, YAxis } from "recharts";
-import { CheckCheck, Hand, Send, Undo2 } from "lucide-react";
+import { ArrowLeft, CheckCheck, Hand, Send, Undo2 } from "lucide-react";
 // Dùng đúng component hiển thị tin nhắn của chatbot (markdown, ô Lưu ý/Mẹo, avatar)
 // Nếu thư mục khác tên "Chat" thì sửa đường dẫn này cho khớp chỗ đặt MessageBubble.tsx
 import MessageBubble from "../../components/Chat/MessageBubble";
@@ -36,6 +36,7 @@ export default function AdvisorInbox() {
   const [error, setError] = useState("");
   const [tab, setTab] = useState<TicketTab>("new");
   const [selId, setSelId] = useState<string | null>(null);
+  const [showThread, setShowThread] = useState(false); // mobile: đang mở hội thoại
   const [detail, setDetail] = useState<TicketDetail | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [note, setNote] = useState("");
@@ -44,6 +45,12 @@ export default function AdvisorInbox() {
   const noteLoadedFor = useRef<string | null>(null);
   const noteDirty = useRef(false);
   const bodyRef = useRef<HTMLDivElement>(null);
+
+  /* ---------- Ẩn footer ở trang hộp thư ---------- */
+  useEffect(() => {
+    document.body.classList.add("inbox-open");
+    return () => document.body.classList.remove("inbox-open");
+  }, []);
 
   /* ---------- Danh sách ticket (dữ liệu thật) ---------- */
   const refreshList = useCallback(async () => {
@@ -160,7 +167,7 @@ export default function AdvisorInbox() {
   const hasChart = !!p && p.gpaHistory.length > 1;
 
   return (
-    <div className="inbox">
+    <div className={`inbox ${sel && showThread ? "has-chat" : ""}`}>
       <aside className="inbox-list">
         <h2>Hộp thư cố vấn</h2>
         <div className="inbox-tabs">
@@ -188,7 +195,10 @@ export default function AdvisorInbox() {
             <button
               key={t.id}
               className={`ticket ${sel?.id === t.id ? "on" : ""}`}
-              onClick={() => setSelId(t.id)}
+              onClick={() => {
+                setSelId(t.id);
+                setShowThread(true);
+              }}
             >
               <span className="avatar sm">{initial(t.student)}</span>
               <div>
@@ -206,6 +216,14 @@ export default function AdvisorInbox() {
       {sel ? (
         <section className="inbox-thread">
           <header>
+            <button
+              type="button"
+              className="inbox-back"
+              onClick={() => setShowThread(false)}
+              aria-label="Quay lại danh sách"
+            >
+              <ArrowLeft size={20} />
+            </button>
             <div>
               <b>{sel.student}</b>
               <small>

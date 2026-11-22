@@ -1,0 +1,60 @@
+/* Ô nhập của chatbot: nút "Gửi" dạng chữ + icon máy bay giấy (giống khung nhắn cố vấn).
+   Dùng .chat-input .chat-send (độ ưu tiên cao hơn Chat.css) nên không cần sửa Chat.css. */
+
+.chat-input {
+  border-radius: 14px;
+  padding: 6px;
+}
+.chat-input.compact {
+  border-radius: 14px;
+}
+.chat-input .chat-input-row textarea {
+  padding-left: 10px;
+}
+
+.chat-input .chat-send {
+  width: 36px;
+  min-width: 0;
+  height: 36px;
+  padding: 0;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  background: #2f5bea; /* 1 màu xanh, không gradient */
+  box-shadow: none;
+}
+.chat-input .chat-send:hover:not(:disabled) {
+  transform: none;
+  background: #2549c4;
+}
+.chat-input .chat-send:disabled {
+  background: #2f5bea;
+  opacity: 0.45;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.chat-input .chat-input-row {
+  align-items: center;
+}
+.chat-input .chat-input-row textarea {
+  box-sizing: border-box;
+  min-height: 36px;
+  padding: 7px 4px 7px 10px;
+}
+/* Mobile: ghi đè rule thu nhỏ nút tròn trong ChatPage.css (34x34) */
+@media (max-width: 600px) {
+  .chatpage .chat-input {
+    border-radius: 14px;
+  }
+  .chatpage .chat-input .chat-send {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+  }
+  .chatpage .chat-input .chat-input-row textarea {
+    min-height: 34px;
+    padding: 6px 2px 6px 8px;
+  }
+}

@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useAuth } from "../../context/AuthContext";
+import { useUnread } from "../../context/UnreadContext";
 import { roleHome, roleLabel } from "./menus";
 import { SITE } from "../../config";
 import logo from "../../assets/icons/logo-tnut.png";
@@ -41,15 +42,29 @@ export default function Header({ variant, onMenuClick }: Props) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const { count: unread, items } = useUnread();
 
   const [open, setOpen] = useState(false); // dropdown user
+  const [bellOpen, setBellOpen] = useState(false); // khung tin nhắn mới
   const [mobileOpen, setMobileOpen] = useState(false); // menu mobile
-  const [pos, setPos] = useState({ top: 0, right: 0 }); // vị trí dropdown
+
+  const [pos, setPos] = useState({ top: 0, right: 0 }); // vị trí dropdown user
+  const [bellPos, setBellPos] = useState({ top: 0, right: 0 }); // vị trí dropdown chuông
+  const [isMobile, setIsMobile] = useState(window.innerWidth <= 560);
 
   const ref = useRef<HTMLDivElement>(null); // vùng nút user
-  const dropdownRef = useRef<HTMLDivElement>(null); // dropdown (nằm trong portal)
+  const dropdownRef = useRef<HTMLDivElement>(null); // dropdown user (portal)
+  const bellRef = useRef<HTMLDivElement>(null); // vùng chuông
+  const bellDropdownRef = useRef<HTMLDivElement>(null); // dropdown chuông (portal)
 
-  // Tính vị trí dropdown dựa trên nút user
+  // Lắng nghe resize để xử lý giao diện mobile
+  useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth <= 560);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  // Tính vị trí dropdown user
   const updatePos = () => {
     if (!ref.current) return;
     const rect = ref.current.getBoundingClientRect();
@@ -59,32 +74,45 @@ export default function Header({ variant, onMenuClick }: Props) {
     });
   };
 
-  // Đóng dropdown khi click ra ngoài (kiểm tra cả nút lẫn dropdown)
+  // Tính vị trí dropdown chuông
+  const updateBellPos = () => {
+    if (!bellRef.current) return;
+    const rect = bellRef.current.getBoundingClientRect();
+    setBellPos({
+      top: rect.bottom + 8,
+      right: window.innerWidth - rect.right,
+    });
+  };
+
+  // Đóng dropdown khi click ra ngoài
   useEffect(() => {
     const close = (e: MouseEvent) => {
       const target = e.target as Node;
+
+      // Kiểm tra user dropdown
       const insideTrigger = ref.current?.contains(target);
       const insideDropdown = dropdownRef.current?.contains(target);
       if (!insideTrigger && !insideDropdown) setOpen(false);
+
+      // Kiểm tra bell dropdown
+      const insideBellTrigger = bellRef.current?.contains(target);
+      const insideBellDropdown = bellDropdownRef.current?.contains(target);
+      if (!insideBellTrigger && !insideBellDropdown) setBellOpen(false);
     };
     document.addEventListener("mousedown", close);
     return () => document.removeEventListener("mousedown", close);
   }, []);
 
-  // Khi dropdown mở: bám theo nút khi cuộn/resize, đóng bằng phím Escape
+  // Cập nhật vị trí và phím tắt cho User Dropdown
   useEffect(() => {
     if (!open) return;
-
     updatePos();
-
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
     };
-
     window.addEventListener("resize", updatePos);
     window.addEventListener("scroll", updatePos, true);
     document.addEventListener("keydown", onKey);
-
     return () => {
       window.removeEventListener("resize", updatePos);
       window.removeEventListener("scroll", updatePos, true);
@@ -92,10 +120,28 @@ export default function Header({ variant, onMenuClick }: Props) {
     };
   }, [open]);
 
-  // Đóng menu khi chuyển trang hoặc cuộn đến section khác
+  // Cập nhật vị trí và phím tắt cho Bell Dropdown
+  useEffect(() => {
+    if (!bellOpen) return;
+    updateBellPos();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setBellOpen(false);
+    };
+    window.addEventListener("resize", updateBellPos);
+    window.addEventListener("scroll", updateBellPos, true);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("resize", updateBellPos);
+      window.removeEventListener("scroll", updateBellPos, true);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [bellOpen]);
+
+  // Đóng menu khi chuyển trang
   useEffect(() => {
     setMobileOpen(false);
     setOpen(false);
+    setBellOpen(false);
   }, [location.pathname, location.hash]);
 
   const initials = user?.name.split(" ").slice(-1)[0]?.[0] ?? "U";
@@ -172,10 +218,75 @@ export default function Header({ variant, onMenuClick }: Props) {
         {user ? (
           <>
             {variant === "app" && (
-              <button className="btn-icon header-bell" aria-label="Thông báo">
-                <Bell size={18} />
-                <i className="dot" />
-              </button>
+              <div className="bell-wrap" ref={bellRef}>
+                <button
+                  className="btn-icon header-bell"
+                  aria-label={unread > 0 ? "Có tin nhắn mới" : "Thông báo"}
+                  aria-expanded={bellOpen}
+                  onClick={() => setBellOpen((o) => !o)}
+                >
+                  <Bell size={18} />
+                  {unread > 0 && <i className="dot" />}
+                </button>
+
+                {/* SỬ DỤNG PORTAL CHO BELL DROPDOWN */}
+                {bellOpen &&
+                  createPortal(
+                    <div
+                      className="bell-pop"
+                      ref={bellDropdownRef}
+                      style={
+                        isMobile
+                          ? {
+                              position: "fixed",
+                              top: "calc(var(--header-h) + 6px)",
+                              left: 8,
+                              right: 8,
+                              width: "auto",
+                              zIndex: 99999,
+                            }
+                          : {
+                              position: "fixed",
+                              top: bellPos.top,
+                              right: bellPos.right,
+                              zIndex: 99999,
+                            }
+                      }
+                    >
+                      <div className="bell-pop-head">Tin nhắn mới</div>
+                      {items.length === 0 ? (
+                        <div className="bell-empty">Không có tin nhắn mới</div>
+                      ) : (
+                        items.map((it) => (
+                          <button
+                            key={it.key}
+                            className="bell-item"
+                            onClick={() => {
+                              setBellOpen(false);
+                              navigate(it.to);
+                            }}
+                          >
+                            <span className="bell-avatar">
+                              {it.name
+                                .trim()
+                                .split(" ")
+                                .slice(-1)[0]?.[0]
+                                ?.toUpperCase() ?? "?"}
+                            </span>
+                            <span className="bell-main">
+                              <b>{it.name}</b>
+                              <small>{it.preview}</small>
+                            </span>
+                            <em className="bell-badge">
+                              {it.unread > 99 ? "99+" : it.unread}
+                            </em>
+                          </button>
+                        ))
+                      )}
+                    </div>,
+                    document.body,
+                  )}
+              </div>
             )}
             <div className="user-menu" ref={ref}>
               <button

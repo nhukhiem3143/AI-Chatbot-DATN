@@ -1,0 +1,146 @@
+/* Ẩn footer + bong bóng chat nổi ở trang nhắn cố vấn */
+body.inbox-open .footer,
+body.inbox-open .widget,
+body.inbox-open .widget-fab-wrap {
+  display: none;
+}
+
+.sadv {
+  padding: 16px 24px;
+  height: calc(100vh - var(--header-h));
+  min-height: 560px;
+  background: var(--bg);
+}
+.sadv-card {
+  height: 100%;
+  width: 100%;
+  max-width: 1400px; /* rộng hơn (trước là 920px) */
+  margin: 0 auto;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm);
+  padding: 16px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+.sadv-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.sadv-head > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sadv-head small {
+  color: var(--muted);
+}
+.sadv-avatar {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--grad);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.sadv-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 2px;
+}
+/* Bong bóng tin nhắn rộng hơn */
+.sadv .tmsg {
+  max-width: 85%;
+}
+.sadv-empty {
+  margin: auto;
+  text-align: center;
+  color: var(--muted);
+  max-width: 420px;
+  line-height: 1.6;
+  padding: 20px;
+}
+.sadv-error {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #fff1f2;
+  color: var(--rose);
+  border: 1px solid #fecdd3;
+  font-size: 13px;
+}
+
+/* Tablet */
+@media (max-width: 1100px) {
+  .sadv {
+    padding: 12px 14px;
+  }
+  .sadv-card {
+    padding: 14px 16px;
+  }
+}
+
+/* Mobile: tràn full màn hình như Zalo */
+@media (max-width: 760px) {
+  .sadv {
+    padding: 0;
+    height: calc(100vh - var(--header-h));
+    height: calc(100dvh - var(--header-h));
+    min-height: 0;
+    background: #fff;
+  }
+  .sadv-card {
+    max-width: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0 12px calc(10px + env(safe-area-inset-bottom));
+    gap: 8px;
+  }
+  .sadv-head {
+    margin: 0 -12px;
+    padding: 10px 12px;
+  }
+  .sadv-head b,
+  .sadv-head small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .sadv .tmsg {
+    max-width: 92%;
+  }
+}
+/* =======================================================
+   ĐỔI MÀU TIN NHẮN CỐ VẤN TẠI TRANG CỦA SINH VIÊN
+   ======================================================= */
+
+/* =======================================================
+   ĐỔI MÀU TIN NHẮN TẠI TRANG CỦA SINH VIÊN (SADV)
+   ======================================================= */
+
+/* 1. Tin nhắn của Cố vấn (Bên trái) - Nền vàng kem, viền cam nhạt */
+.sadv .dmsg-theirs .dbubble {
+  background: #fffaf0 !important;
+  border: 1px solid #fde3b0 !important;
+  color: #334155 !important;
+}
+
+/* 2. Tin nhắn của Sinh viên (Bên phải) - Nền xanh dương đơn sắc */
+.sadv .dmsg-mine .dbubble {
+  background: var(--primary) !important; /* Đổi thành màu xanh đơn sắc */
+  color: #ffffff !important; /* Chữ trắng */
+  border: none !important; /* Bỏ viền */
+}

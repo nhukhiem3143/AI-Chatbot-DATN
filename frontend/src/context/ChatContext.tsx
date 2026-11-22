@@ -82,9 +82,6 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   // (nếu ghi đè, botId bị mất -> gợi ý không gắn được vào tin nhắn)
   const skipLoadRef = useRef<string | null>(null);
 
-  // Các hội thoại đã chuyển cho cố vấn -> poll để nhận câu trả lời của cố vấn
-  const [handoffIds, setHandoffIds] = useState<string[]>([]);
-
   const patchMsg = useCallback(
     (convId: string, msgId: string, patch: Partial<ChatMessage>) =>
       setConversations((cs) =>
@@ -484,7 +481,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
           conversationId: convId,
           messageId: dbId,
         });
-        setHandoffIds((ids) => (ids.includes(convId) ? ids : [...ids, convId]));
+        // Câu trả lời đã được chuyển tiếp sang mục "Nhắn cố vấn" (không chen vào chat với bot)
         setConversations((cs) =>
           cs.map((c) =>
             c.id !== convId
@@ -496,7 +493,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
                     {
                       id: newId(),
                       role: "bot",
-                      text: "✅ Mình đã chuyển yêu cầu của bạn cho cố vấn học tập. Cố vấn sẽ trả lời ngay trong cuộc trò chuyện này.",
+                      text: "Mình đã chuyển câu trả lời này cho cố vấn học tập. Bạn xem phản hồi và nhắn tiếp với cố vấn tại mục **Nhắn cố vấn** ở menu bên trái nhé.",
                       time: timeLabel(),
                     },
                   ],
@@ -517,7 +514,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
                     {
                       id: newId(),
                       role: "bot",
-                      text: "⚠️ Chưa chuyển được cho cố vấn. Hãy đăng nhập tài khoản sinh viên rồi thử lại.",
+                      text: "⚠️ Chưa chuyển được cho cố vấn. Hãy đăng nhập tài khoản sinh viên và chắc chắn bạn đã được phân công cố vấn, rồi thử lại.",
                       time: timeLabel(),
                       error: true,
                     },
@@ -529,27 +526,6 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     },
     [patchMsg, resolveDbId, userId],
   );
-
-  // Nhận câu trả lời của cố vấn: poll hội thoại đã chuyển
-  useEffect(() => {
-    if (!activeId || !handoffIds.includes(activeId)) return;
-    const timer = window.setInterval(async () => {
-      const fresh = await fetchChatHistory(activeId);
-      setConversations((cs) =>
-        cs.map((c) => {
-          if (c.id !== activeId) return c;
-          const known = new Set(c.messages.map((m) => m.dbId).filter(Boolean));
-          const added = fresh.filter((m) => m.dbId && !known.has(m.dbId));
-          // chỉ lấy tin của cố vấn (tin user/bot đã có sẵn ở state)
-          const advisorNew = added.filter((m) => m.role === "advisor");
-          if (advisorNew.length === 0) return c;
-          playSound("receive");
-          return { ...c, messages: [...c.messages, ...advisorNew] };
-        }),
-      );
-    }, 5000);
-    return () => window.clearInterval(timer);
-  }, [activeId, handoffIds]);
 
   const renameConversation = useCallback(async (id: string, title: string) => {
     if (id.startsWith("c-")) return; // hội thoại nháp chưa có trên DB

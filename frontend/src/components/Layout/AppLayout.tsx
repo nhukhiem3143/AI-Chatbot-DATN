@@ -5,6 +5,7 @@ import Sidebar from "./Sidebar";
 import Footer from "./Footer";
 import ChatWidget from "../Chat/ChatWidget";
 import { useAuth } from "../../context/AuthContext";
+import { UnreadProvider } from "../../context/UnreadContext";
 
 const COLLAPSE_KEY = "tnut.sidebar.collapsed";
 
@@ -42,25 +43,27 @@ export default function AppLayout() {
   const hideWidget = isChatPage || user?.role === "advisor";
 
   return (
-    <div className="app-shell">
-      <Header variant="app" onMenuClick={() => setOpen(true)} />
-      <div className="app-body">
-        <Sidebar
-          open={open}
-          onClose={() => setOpen(false)}
-          collapsed={collapsed}
-          onToggle={() => setCollapsed((c) => !c)}
-        />
-        <div className="app-main">
-          <main className="app-content">
-            <Outlet />
-          </main>
+    <UnreadProvider>
+      <div className="app-shell">
+        <Header variant="app" onMenuClick={() => setOpen(true)} />
+        <div className="app-body">
+          <Sidebar
+            open={open}
+            onClose={() => setOpen(false)}
+            collapsed={collapsed}
+            onToggle={() => setCollapsed((c) => !c)}
+          />
+          <div className="app-main">
+            <main className="app-content">
+              <Outlet />
+            </main>
 
-          {/* Ẩn Footer nếu đang ở trang Chat */}
-          {!isChatPage && <Footer compact />}
+            {/* Ẩn Footer nếu đang ở trang Chat */}
+            {!isChatPage && <Footer compact />}
+          </div>
         </div>
+        {!hideWidget && user && <ChatWidget role={user.role} />}
       </div>
-      {!hideWidget && user && <ChatWidget role={user.role} />}
-    </div>
+    </UnreadProvider>
   );
 }
