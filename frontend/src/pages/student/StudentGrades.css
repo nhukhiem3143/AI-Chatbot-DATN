@@ -5,9 +5,131 @@
  *    import "./StudentGrades.css";
  * ========================================================= */
 
-/* 3 thẻ thống kê trên cùng: giữ đều nhau, co về 1 cột trên mobile */
+/* 3 thẻ thống kê trên cùng: đều nhau, 1 cột trên mobile */
 .sp-grades .grid-3 {
   align-items: stretch;
+}
+
+/* ---------- Bố cục: hồ sơ (hàng ngang) -> tabs + bảng toàn chiều rộng ---------- */
+.sp-grades-layout {
+  display: block;
+}
+.sp-grades-main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Dải KPI gọn: chỉ dùng trên mobile */
+.sp-kpis {
+  display: none;
+}
+
+/* ---------- Hồ sơ học tập: 3 hàng ngang, tự xuống dòng, KHÔNG thanh cuộn ---------- */
+.sp-band {
+  display: flex;
+  flex-direction: column;
+}
+.sp-band-row {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  padding: 12px 0;
+  border-top: 1px solid #eef0f3;
+}
+.sp-band-row:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.sp-band-row:last-child {
+  padding-bottom: 0;
+}
+.sp-band-title {
+  padding-top: 2px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--primary-700);
+}
+.sp-band-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 10px 16px;
+  min-width: 0;
+}
+.sp-band-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.sp-band-item.wide {
+  grid-column: 1 / -1; /* câu dài (khuyến nghị...) chiếm trọn hàng */
+}
+.sp-band-label {
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: #64748b;
+}
+.sp-band-value {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Nút chọn bảng (tabs) ---------- */
+.sp-tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+.sp-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
+  background: #fff;
+  color: #475569;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s,
+    border-color 0.15s;
+}
+.sp-tab:hover {
+  background: var(--primary-50);
+  border-color: var(--primary-700);
+}
+.sp-tab.active {
+  background: var(--primary-700);
+  border-color: var(--primary-700);
+  color: #fff;
+}
+.sp-tab-count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(100, 116, 139, 0.15);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+}
+.sp-tab.active .sp-tab-count {
+  background: rgba(255, 255, 255, 0.25);
 }
 
 /* Bảng GPA theo học kỳ: nhấn mạnh học kỳ mới nhất (dòng đầu) */
@@ -16,17 +138,12 @@
   background: var(--primary-50);
 }
 
-/* Cụm 3 thẻ thông tin (Học lực / Dự đoán tốt nghiệp / Cảnh báo) */
-.sp-grades .sp-cols {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
 /* Môn học yếu: viền cảnh báo nhẹ bên trái */
 .sp-grades-weak .sp-table tbody td:first-child {
   border-left: 3px solid #fca5a5;
 }
 
-/* Cột điểm số / điểm chữ trong bảng điểm chi tiết */
+/* Cột điểm số / điểm chữ */
 .sp-grade-cell {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
@@ -44,14 +161,165 @@
   color: #b91c1c;
 }
 
-@media (max-width: 960px) {
-  .sp-grades .sp-cols {
-    grid-template-columns: 1fr;
+/* ---------- Mobile: giữ bố cục hàng ngang như PC, thu gọn ---------- */
+@media (max-width: 640px) {
+  /* Thẻ thống kê: ẩn bản PC, dùng dải 3 ô gọn trên 1 hàng */
+  .sp-grades .grid-3 {
+    display: none !important;
+  }
+  .sp-kpis {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .sp-kpi {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: 8px 10px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-left: 3px solid #94a3b8;
+    border-radius: 10px;
+  }
+  .sp-kpi-label {
+    font-size: 11px;
+    line-height: 1.25;
+    color: #64748b;
+  }
+  .sp-kpi-value {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+  }
+  .sp-kpi-sub {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 10.5px;
+    line-height: 1.3;
+    color: #64748b;
+  }
+
+  /* Nút xuất bảng điểm: gọn, không kéo full chiều ngang */
+  .sp-grades .sp-btn {
+    width: auto;
+    padding: 7px 12px;
+    font-size: 13px;
+  }
+
+  /* Hồ sơ: tiêu đề hàng thu nhỏ, mục vẫn xếp ngang */
+  .sp-band-row {
+    grid-template-columns: 70px minmax(0, 1fr);
+    gap: 10px;
+    padding: 10px 0;
+  }
+  .sp-band-title {
+    font-size: 10.5px;
+  }
+  .sp-band-items {
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    gap: 8px 10px;
+  }
+  .sp-band-label {
+    font-size: 11px;
+  }
+  .sp-band-value {
+    font-size: 13px;
+  }
+
+  /* Nút chọn bảng: 3 nút chia đều 1 hàng, không cuộn */
+  .sp-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    overflow: visible;
+  }
+  .sp-tab {
+    justify-content: center;
+    gap: 4px;
+    padding: 7px 6px;
+    font-size: 12px;
+    line-height: 1.2;
+    white-space: normal;
+    text-align: center;
+    border-radius: 10px;
+  }
+  .sp-tab-count {
+    min-width: 0;
+    padding: 0 5px;
+    font-size: 10.5px;
+    line-height: 16px;
+  }
+}
+
+/* =========================================================
+ *  BẢNG: giữ nguyên dạng bảng ngang như PC trên mobile
+ *  (ghi đè kiểu "mỗi dòng thành 1 thẻ dọc" của StudentPortal.css)
+ * ========================================================= */
+@media (max-width: 1100px) {
+  /* Bảng giữ độ rộng tự nhiên như PC; vượt màn hình thì kéo ngang ngay trên bảng */
+  .sp-grades .sp-table {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100%;
+    min-width: 0 !important;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border-collapse: collapse !important;
+  }
+  .sp-grades .sp-table thead {
+    display: table-header-group !important;
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    clip: auto !important;
+    overflow: visible !important;
+    margin: 0 !important;
+  }
+  .sp-grades .sp-table tbody {
+    display: table-row-group !important;
+  }
+  .sp-grades .sp-table tr {
+    display: table-row !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent;
+  }
+  .sp-grades .sp-table th,
+  .sp-grades .sp-table td {
+    display: table-cell !important;
+    width: auto !important;
+    text-align: left;
+    vertical-align: middle;
+  }
+  .sp-grades .sp-table td::before,
+  .sp-grades .sp-table th::before {
+    content: none !important;
+    display: none !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .sp-grades .sp-table th,
+  .sp-grades .sp-table td {
+    padding: 8px 12px !important;
+    font-size: 12.5px !important;
+    white-space: nowrap; /* không bóp cột, không xuống dòng */
+  }
+  .sp-grades .sp-table th {
+    font-size: 12px !important;
   }
 }
 
 @media print {
-  .sp-grades .sp-cols {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .sp-tabs {
+    display: none;
   }
 }

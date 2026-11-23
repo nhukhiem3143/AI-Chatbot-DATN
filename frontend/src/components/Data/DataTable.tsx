@@ -38,7 +38,9 @@ export default function DataTable({
             {shown.map((r, i) => (
               <tr key={i}>
                 {cols.map((c) => (
-                  <td key={c}>{formatValue(c, r[c])}</td>
+                  <td key={c} data-label={labelOf(c)}>
+                    {formatValue(c, r[c])}
+                  </td>
                 ))}
               </tr>
             ))}

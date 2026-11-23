@@ -5,16 +5,6 @@
  *    import "./StudentRegister.css";
  * ========================================================= */
 
-/* Dải thông báo "hiện chỉ xem, backend chưa có API gửi đăng ký" */
-.sp-register-readonly {
-  padding: 10px 14px;
-  border: 1px dashed #d97706;
-  border-radius: 10px;
-  background: #fffbeb;
-  color: #92400e;
-  font-size: 13px;
-}
-
 /* Nút "Đăng ký" ở giai đoạn sau — hiện tắt (disabled) */
 .sp-register .sp-btn-register {
   height: 30px;
@@ -31,16 +21,126 @@
   color: var(--primary-700);
 }
 
-/* Bảng: tín chỉ thẳng hàng, tên môn cho phép xuống dòng */
+/* Bảng: mỗi cột vừa đủ chữ, không xuống dòng, số thẳng hàng */
+.sp-register .sp-table-wrap {
+  overflow-x: auto; /* bảng quá rộng thì kéo ngang, không bóp cột */
+}
+.sp-register .sp-table {
+  table-layout: auto; /* cột tự co theo nội dung */
+  width: 100%;
+}
+.sp-register .sp-table th,
 .sp-register .sp-table td {
+  width: auto;
+  white-space: nowrap; /* không ngắt dòng: "Giảng viên", "2026-2027", "Đã duyệt"... */
   font-variant-numeric: tabular-nums;
 }
-.sp-register .sp-table td:nth-child(2) {
-  min-width: 200px;
+
+/* ---------- Thanh chọn mục (tabs dạng segmented) ---------- */
+.sp-register .sp-tabs {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 4px;
+  padding: 4px;
+  background: #eef2f7;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  max-width: 100%;
+  overflow-x: auto; /* màn rất hẹp: cuộn ngang, vẫn giữ kiểu như PC */
+  scrollbar-width: none;
+}
+.sp-register .sp-tabs::-webkit-scrollbar {
+  display: none;
+}
+.sp-register .sp-tab {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #475569;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
+}
+.sp-register .sp-tab:hover {
+  color: #0f172a;
+}
+.sp-register .sp-tab:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+.sp-register .sp-tab.is-active {
+  background: #fff;
+  color: #1d4ed8;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+}
+.sp-register .sp-panel {
+  min-width: 0;
 }
 
-@media (max-width: 720px) {
-  .sp-register .sp-table td:nth-child(2) {
-    min-width: 140px;
+/* ---------- Mobile: giữ bảng như PC, kéo trái/phải để xem ---------- */
+@media screen and (max-width: 720px) {
+  .sp-register .sp-table-wrap {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    border: 1px solid var(--border) !important;
+    border-radius: 12px !important;
+    background: #fff !important;
+  }
+  .sp-register .sp-table {
+    display: table !important;
+    width: max-content !important;
+    min-width: 100%;
+  }
+  .sp-register .sp-table thead {
+    display: table-header-group !important;
+  }
+  .sp-register .sp-table tbody {
+    display: table-row-group !important;
+  }
+  .sp-register .sp-table tbody tr {
+    display: table-row !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+  .sp-register .sp-table th,
+  .sp-register .sp-table td {
+    display: table-cell !important;
+    padding: 12px 14px !important;
+    border: 0 !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+    font-size: 13px;
+    font-weight: 400;
+    text-align: left !important;
+    white-space: nowrap !important;
+    vertical-align: middle;
+  }
+  .sp-register .sp-table th {
+    font-weight: 600;
+    border-bottom: 1px solid var(--border) !important;
+  }
+  /* Bỏ nhãn tên cột chèn trước mỗi ô */
+  .sp-register .sp-table td::before {
+    content: none !important;
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-register .sp-tab {
+    transition: none;
   }
 }

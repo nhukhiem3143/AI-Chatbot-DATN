@@ -83,6 +83,11 @@ export default function StudentOverview() {
   const semGpa = num(latestSem.gpa_hoc_ky);
   const pct = total > 0 ? Math.round((earned / total) * 100) : 0;
 
+  // "Không" / "Bình thường" / chưa có dữ liệu => không bị cảnh báo
+  const mucCb = String(warning.muc_canh_bao || "").toLowerCase();
+  const isNoWarning =
+    !mucCb || mucCb.includes("không") || mucCb.includes("bình thường");
+
   // grades: { common, items } -> expandRows hoạt động tốt
   const bars = expandRows(a?.grades).map((r: any) => ({
     name: shortName(r.ten_mon || r.ma_mon),
@@ -106,6 +111,33 @@ export default function StudentOverview() {
   const donutData = [
     { name: "Đã tích lũy", value: earned, color: COLORS.primary },
     { name: "Còn lại", value: Math.max(0, total - earned), color: "#e6ebf5" },
+  ];
+
+  const kpis = [
+    {
+      label: "GPA hiện tại",
+      value: currentGpa.toFixed(2),
+      icon: <Award size={18} />,
+      color: COLORS.primary,
+      sub: `Xếp loại ${gpaStudent.xep_loai_hoc_luc || "Chưa có"}`,
+      spark: gpaTrend.map((g: any) => g.cumulative),
+    },
+    {
+      label: "Tín chỉ tích lũy",
+      value: `${earned}/${total}`,
+      icon: <BookOpenCheck size={18} />,
+      color: COLORS.teal,
+      sub: `${pct}% chương trình`,
+      spark: [12, 26, 38, 50, 62, earned],
+    },
+    {
+      label: "Cảnh báo học vụ",
+      value: isNoWarning ? "Không" : "Có",
+      icon: <ShieldCheck size={18} />,
+      color: isNoWarning ? COLORS.green : COLORS.rose,
+      sub: warning.khuyen_nghi || "Kết quả học tập ổn định",
+      spark: undefined,
+    },
   ];
 
   return (
@@ -149,37 +181,36 @@ export default function StudentOverview() {
         />
       </div>
 
-      {/* 3 thẻ StatCard */}
-      {a && (
-        <div className="grid grid-3">
-          <StatCard
-            label="GPA hiện tại"
-            value={currentGpa.toFixed(2)}
-            icon={<Award size={18} />}
-            color={COLORS.primary}
-            sub={`Xếp loại ${gpaStudent.xep_loai_hoc_luc || "Chưa có"}`}
-            spark={gpaTrend.map((g: any) => g.cumulative)}
-          />
-          <StatCard
-            label="Tín chỉ tích lũy"
-            value={`${earned}/${total}`}
-            icon={<BookOpenCheck size={18} />}
-            color={COLORS.teal}
-            sub={`${pct}% chương trình đào tạo`}
-            spark={[12, 26, 38, 50, 62, earned]}
-          />
-          <StatCard
-            label="Cảnh báo học vụ"
-            value={warning.muc_canh_bao?.includes("Không") ? "Không" : "Có"}
-            icon={<ShieldCheck size={18} />}
-            color={
-              warning.muc_canh_bao?.includes("Không")
-                ? COLORS.green
-                : COLORS.rose
-            }
-            sub={warning.khuyen_nghi || "Kết quả học tập ổn định"}
-          />
-        </div>
+      {/* 3 thẻ thống kê: thẻ đầy đủ (PC) / dải gọn 3 ô (mobile) */}
+      {a && kpis.length > 0 && (
+        <>
+          <div className="grid grid-3">
+            {kpis.map((k) => (
+              <StatCard
+                key={k.label}
+                label={k.label}
+                value={k.value}
+                icon={k.icon}
+                color={k.color}
+                sub={k.sub}
+                spark={k.spark}
+              />
+            ))}
+          </div>
+          <div className="sp-kpis">
+            {kpis.map((k) => (
+              <div
+                className="sp-kpi"
+                key={k.label}
+                style={{ borderLeftColor: k.color }}
+              >
+                <span className="sp-kpi-label">{k.label}</span>
+                <span className="sp-kpi-value">{k.value}</span>
+                <span className="sp-kpi-sub">{k.sub}</span>
+              </div>
+            ))}
+          </div>
+        </>
       )}
 
       {/* Điểm môn + Lịch thi */}

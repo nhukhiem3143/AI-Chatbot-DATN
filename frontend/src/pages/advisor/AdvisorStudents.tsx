@@ -119,23 +119,28 @@ export default function AdvisorStudents() {
             )}
             {rows.map((s) => (
               <tr key={s.maSv}>
-                <td>{s.maSv}</td>
-                <td>
+                <td data-label="MSSV" className="atd-id">
+                  {s.maSv}
+                </td>
+                <td data-label="Họ tên" className="atd-name">
                   <b>{s.hoTen}</b>
                 </td>
-                <td>{dash(s.tenLop ?? s.maLop)}</td>
-                <td className={s.gpa != null && s.gpa < 2 ? "txt-rose" : ""}>
+                <td data-label="Lớp">{dash(s.tenLop ?? s.maLop)}</td>
+                <td
+                  data-label="GPA"
+                  className={s.gpa != null && s.gpa < 2 ? "txt-rose" : ""}
+                >
                   {s.gpa != null ? s.gpa.toFixed(2) : "—"}
                 </td>
-                <td>{dash(s.credits)}</td>
-                <td>
+                <td data-label="Tín chỉ">{dash(s.credits)}</td>
+                <td data-label="Môn nợ">
                   {s.debts > 0 ? (
                     <span className="badge badge-rose">{s.debts}</span>
                   ) : (
                     0
                   )}
                 </td>
-                <td>
+                <td data-label="Học vụ">
                   {s.warning ? (
                     <span
                       className={`badge badge-${s.warning === "Không" ? "green" : "rose"}`}
@@ -146,7 +151,7 @@ export default function AdvisorStudents() {
                     "—"
                   )}
                 </td>
-                <td>
+                <td data-label="Tin nhắn">
                   {s.unread > 0 ? (
                     <span className="badge badge-amber">
                       {s.unread} chưa đọc
@@ -155,10 +160,15 @@ export default function AdvisorStudents() {
                     "—"
                   )}
                 </td>
-                <td className="atable-contact">
-                  {dash(s.email)}
-                  <br />
-                  {dash(s.sdt)}
+                <td data-label="Liên hệ" className="atable-contact">
+                  <div className="ct-row">
+                    <span className="ct-label">Email</span>
+                    <span className="ct-val">{dash(s.email)}</span>
+                  </div>
+                  <div className="ct-row">
+                    <span className="ct-label">SĐT</span>
+                    <span className="ct-val">{dash(s.sdt)}</span>
+                  </div>
                 </td>
               </tr>
             ))}

@@ -1,23 +1,71 @@
 /* =========================================================
  *  TIẾN ĐỘ HỌC TẬP — CSS riêng cho StudentProgress.tsx
- *  Thêm className vào thẻ gốc:  <div className="page sp-progress">
  *    import "./StudentPortal.css";
  *    import "./StudentProgress.css";
  * ========================================================= */
 
-/* Ba bảng xếp dọc cách đều nhau */
 .sp-progress .sp-stack {
-  gap: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
-/* Trạng thái môn học — dùng cùng .sp-badge của file chung:
- *   Đạt → sp-badge sp-badge-ok
- *   Đang học → sp-badge sp-badge-info
- *   Chưa học → sp-badge
- *   Nợ / Trượt → sp-badge sp-badge-bad
- */
+/* ---------- Thanh chọn mục (tabs dạng segmented) ---------- */
+.sp-progress .sp-tabs {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 4px;
+  padding: 4px;
+  background: #eef2f7;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  max-width: 100%;
+  overflow-x: auto; /* màn rất hẹp: cuộn ngang, vẫn giữ kiểu như PC */
+  scrollbar-width: none;
+}
+.sp-progress .sp-tabs::-webkit-scrollbar {
+  display: none;
+}
 
-/* Bảng "Môn nợ": nhấn mạnh bằng viền đỏ nhạt bên trái */
+.sp-progress .sp-tab {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #475569;
+  font: 600 14px/1 inherit;
+  font-family: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
+}
+.sp-progress .sp-tab:hover {
+  color: #0f172a;
+}
+.sp-progress .sp-tab:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+.sp-progress .sp-tab.is-active {
+  background: #fff;
+  color: #1d4ed8;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+}
+
+/* ---------- Vùng hiển thị bảng ---------- */
+.sp-progress .sp-panel {
+  min-width: 0;
+}
+
+/* Bảng "Môn nợ": viền đỏ nhạt bên trái */
 .sp-progress-debt .sp-table tbody td:first-child {
   border-left: 3px solid #fca5a5;
 }
@@ -25,14 +73,70 @@
   color: #047857; /* "Bạn không có môn nợ" — thông điệp tích cực */
 }
 
-/* Chương trình đào tạo chuẩn: tín chỉ canh giữa, số thẳng hàng */
+/* Số thẳng hàng */
 .sp-progress .sp-table td {
   font-variant-numeric: tabular-nums;
 }
 
+/* Bảng rộng cuộn ngang trong khung, không làm trang bị tràn */
+.sp-progress .sp-panel .sp-table-wrap,
+.sp-progress .sp-panel .sp-table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ---------- Mobile: giữ bảng như PC, kéo trái/phải để xem ---------- */
 @media (max-width: 720px) {
-  .sp-progress .sp-table th,
-  .sp-progress .sp-table td {
-    padding: 10px 12px;
+  /* Khung chứa bảng cuộn ngang */
+  .sp-progress .sp-panel :has(> table),
+  .sp-progress .sp-panel .sp-table-wrap,
+  .sp-progress .sp-panel .sp-table-scroll {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Trả bảng về dạng bảng thật (huỷ kiểu "mỗi ô một dòng") */
+  .sp-progress table {
+    display: table !important;
+    width: max-content !important;
+    min-width: 100%;
+    border-collapse: collapse;
+  }
+  .sp-progress thead {
+    display: table-header-group !important;
+    position: static !important;
+    clip: auto !important;
+    height: auto !important;
+    width: auto !important;
+    overflow: visible !important;
+  }
+  .sp-progress tbody {
+    display: table-row-group !important;
+  }
+  .sp-progress tr {
+    display: table-row !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+  }
+  .sp-progress th,
+  .sp-progress td {
+    display: table-cell !important;
+    width: auto !important;
+    padding: 10px 14px;
+    font-size: 13px;
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+  /* Bỏ nhãn tên cột chèn trước mỗi ô */
+  .sp-progress td::before,
+  .sp-progress td::after {
+    content: none !important;
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-progress .sp-tab {
+    transition: none;
   }
 }

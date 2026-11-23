@@ -40,3 +40,66 @@
     color: #000;
   }
 }
+
+/* ===== Mobile: giữ bảng như PC, kéo trái/phải để xem ===== */
+@media screen and (max-width: 720px) {
+  /* Khung bảng: có viền như PC, cuộn ngang */
+  .sp-exams .sp-table-wrap {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    border: 1px solid var(--border) !important;
+    border-radius: 12px !important;
+    background: #fff !important;
+  }
+
+  /* Trả về bảng thật (huỷ kiểu thẻ của StudentPortal.css) */
+  .sp-exams .sp-table {
+    display: table !important;
+    width: max-content !important;
+    min-width: 100%;
+  }
+  .sp-exams .sp-table thead {
+    display: table-header-group !important;
+  }
+  .sp-exams .sp-table tbody {
+    display: table-row-group !important;
+  }
+  .sp-exams .sp-table tbody tr {
+    display: table-row !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+  .sp-exams .sp-table th,
+  .sp-exams .sp-table td {
+    display: table-cell !important;
+    padding: 12px 14px !important;
+    border: 0 !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+    font-size: 13px;
+    font-weight: 400;
+    text-align: left !important;
+    white-space: nowrap !important;
+    vertical-align: middle;
+  }
+  .sp-exams .sp-table th {
+    font-weight: 600;
+    border-bottom: 1px solid var(--border) !important;
+  }
+  /* Bỏ nhãn tên cột chèn trước mỗi ô */
+  .sp-exams .sp-table td::before {
+    content: none !important;
+    display: none !important;
+  }
+
+  /* Card ngoài giữ nguyên khung như PC */
+  .sp-exams .chart-card {
+    padding: 14px;
+  }
+  /* Hàng hôm nay / sắp tới: tô nền từng ô như PC */
+  .sp-exams .sp-table .sp-exam-today td {
+    font-weight: 600;
+  }
+}

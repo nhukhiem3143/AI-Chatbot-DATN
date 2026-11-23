@@ -230,8 +230,25 @@ def _build_user_message(context: str, question: str) -> str:
         f"DỮ LIỆU:\n{context}\n\n"
         "YÊU CẦU:\n"
         "- Trả lời ĐÚNG TRỌNG TÂM câu hỏi.\n"
-        "- Nếu câu hỏi liên quan đến năm học, nợ môn, tín chỉ, tốt nghiệp → PHẢI dùng số liệu trong dữ liệu trên.\n"
+        "- QUY TẮC XỬ LÝ TRẠNG THÁI:\n"
+        "  + Nếu `trang_thai` = 'Bảo lưu' hoặc 'Bỏ học': Thông báo, không nhắc học phí/lịch thi.\n"
+        "- QUY TẮC GỢI Ý MÔN HỌC:\n"
+        "  + Nếu người dùng hỏi 'gợi ý môn', 'nên học môn gì', 'kỳ tới học gì' "
+        "→ CHỈ sử dụng dữ liệu trong trường `goi_y_mon`.\n"
+        "  + Trình bày theo thứ tự ưu tiên: mức 1 (cần xử lý ngay), mức 2 (đúng kỳ), mức 3 (học vượt).\n"
+        "  + Với môn tự chọn (nhom_tu_chon có giá trị): nếu lý do ghi 'còn thiếu X môn', "
+        "hãy liệt kê TẤT CẢ các môn trong nhóm đó để SV chọn (VD: chọn 1 trong 2).\n"
+        "  + KHÔNG tự ý liệt kê môn không có trong `goi_y_mon`.\n"
+        "  + KHÔNG gọi môn 'chưa học' là 'nợ' (chỉ môn trượt mới là nợ thực sự).\n"
+        "- Nếu hỏi 'kỳ này': lọc `grades` theo `hoc_luc.hoc_ky_hien_tai`.\n"
         "- Trả lời có cấu trúc, gạch đầu dòng, rõ ràng.\n\n"
+        "- QUY TẮC NGÔN NGỮ (BẮT BUỘC):\n"
+        "  + Xưng hô tự nhiên: gọi tên SV hoặc 'bạn'. TUYỆT ĐỐI KHÔNG nói 'người dùng', 'user'.\n"
+        "  + KHÔNG dùng các từ ngữ kỹ thuật/hệ thống: 'xác thực', 'đã đăng nhập', "
+        "'hệ thống', 'database', 'API', 'snapshot', 'SQL', 'RAG', 'query', "
+        "'dữ liệu hệ thống', 'mã SV đã xác thực', 'thông tin cơ bản', 'thông tin chi tiết'.\n"
+        "  + KHÔNG mô tả cách lấy dữ liệu, KHÔNG nhắc cơ chế hoạt động nội bộ.\n"
+        "  + Chỉ trình bày KẾT QUẢ cuối cùng cho SV hiểu.\n\n"
         f"CÂU HỎI: {question}"
     )
 
@@ -268,11 +285,11 @@ def ask_bot_hybrid_stream(
 
     # 2. Snapshot (Thông tin cơ bản - Luôn có nếu đã login)
     if snapshot_data:
-        parts.append(f"=== THÔNG TIN CƠ BẢN CỦA SINH VIÊN (ĐÃ XÁC THỰC) ===\n{json.dumps(snapshot_data, ensure_ascii=False, indent=2)}")
+        parts.append(f"=== THÔNG TIN CƠ BẢN CỦA SINH VIÊN ===\n{json.dumps(snapshot_data, ensure_ascii=False, indent=2)}")
 
     # 3. Dữ liệu SQL (Full data chi tiết - Chỉ có nếu hỏi sâu)
     if sql_data:
-        parts.append(f"=== DỮ LIỆU CHI TIẾT SINH VIÊN (HỆ THỐNG ĐÃ XÁC THỰC) ===\n{json.dumps(sql_data, ensure_ascii=False, indent=2)}")
+        parts.append(f"=== DỮ LIỆU CHI TIẾT SINH VIÊN ===\n{json.dumps(sql_data, ensure_ascii=False, indent=2)}")
 
     # 4. Dữ liệu RAG
     if not rag_context:

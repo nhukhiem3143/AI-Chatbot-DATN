@@ -335,3 +335,113 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* =========================================================
+ *  MOBILE (<= 720px): toolbar gọn + bảng chuyển thành thẻ
+ * ========================================================= */
+@media screen and (max-width: 720px) {
+  /* ---- Thanh tiêu đề: bỏ sticky để không chiếm màn hình ---- */
+  .sp-head {
+    position: static;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    padding: 16px;
+    border-radius: 14px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+  }
+  .sp-head-text h1 {
+    font-size: 20px;
+    line-height: 1.25;
+  }
+  .sp-head-text p {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .sp-actions {
+    gap: 8px;
+  }
+  .sp-search {
+    flex: 1 1 100%;
+    min-width: 0;
+    height: 42px;
+  }
+  .sp-actions .sp-btn {
+    flex: 1 1 calc(50% - 4px);
+    justify-content: center;
+    height: 42px;
+    padding: 0 12px;
+  }
+
+  /* ---- Card ngoài gọn hơn ---- */
+  .card,
+  .chart-card {
+    padding: 14px;
+    border-radius: 14px;
+  }
+
+  /* ---- Bảng -> thẻ ---- */
+  .sp-table-wrap {
+    border: 0;
+    background: transparent;
+    border-radius: 0;
+    overflow: visible;
+  }
+  .sp-table,
+  .sp-table tbody {
+    display: block;
+    width: 100%;
+  }
+  .sp-table thead {
+    display: none;
+  }
+  .sp-table tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .sp-table tbody tr {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 16px;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: 0 1px 6px rgba(15, 23, 42, 0.05);
+  }
+
+  /* Mỗi ô: nhãn bên trái, giá trị bên phải */
+  .sp-table td {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    padding: 0;
+    border: 0;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+    text-align: right;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+  }
+  .sp-table td::before {
+    content: attr(data-label);
+    flex: none;
+    max-width: 45%;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--muted);
+    text-align: left;
+  }
+
+  /* Khối thông tin chung */
+  .sp-kv {
+    grid-template-columns: 1fr;
+    padding: 4px 14px;
+  }
+}

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { RefreshCw, Search, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import "./StudentPortal.css";
 
 interface Props {
@@ -22,8 +22,8 @@ export default function PageToolbar({
   query,
   onQuery,
   placeholder = "Tìm kiếm...",
-  onReload,
-  loading,
+  // onReload,
+  // loading,
   children,
 }: Props) {
   return (
@@ -55,7 +55,7 @@ export default function PageToolbar({
           </label>
         )}
         {children}
-        {onReload && (
+        {/* {onReload && (
           <button
             type="button"
             className="sp-btn"
@@ -65,7 +65,7 @@ export default function PageToolbar({
             <RefreshCw size={15} className={loading ? "sp-spin" : undefined} />
             Làm mới
           </button>
-        )}
+        )} */}
       </div>
     </header>
   );

@@ -272,13 +272,14 @@ router.get('/student/:ma_sv/rich-snapshot', async (req, res) => {
     try {
         const ma_sv = req.params.ma_sv;
         
-        // Gọi song song 5 nhóm API (nhưng bỏ qua các API quá nặng)
-        const [academic, progress, financial, schedule, profile] = await Promise.all([
+        // Gọi song song 6 nhóm API (thêm suggestedCourses)
+        const [academic, progress, financial, schedule, profile, suggestedCourses] = await Promise.all([
             academicService.getStudentOverview(ma_sv).catch(() => null), // GPA, tín chỉ, cảnh báo
             academicService.getDebtCourses(ma_sv).catch(() => []),       // Môn nợ
             tuitionService.getTuitionByStudent(ma_sv).catch(() => []),   // Học phí
             examService.getUpcomingExams(ma_sv).catch(() => []),         // Lịch thi
-            academicService.getStudentDetails(ma_sv).catch(() => null)   // Họ tên, ngành
+            academicService.getStudentDetails(ma_sv).catch(() => null),  // Họ tên, ngành
+            academicService.suggestNextSemesterCourses(ma_sv, null, true).catch(() => ({ courses: [] })) // Gợi ý môn
         ]);
 
         // Lấy các môn đang học trong kỳ hiện tại (từ progress hoặc lấy 3 môn mới nhất)
@@ -294,7 +295,8 @@ router.get('/student/:ma_sv/rich-snapshot', async (req, res) => {
                 ho_ten: profile?.ho_ten || academic?.ho_ten,
                 ma_ctdt: profile?.ma_ctdt,
                 nganh: profile?.ten_nganh,
-                nam_nhap_hoc: profile?.nam_nhap_hoc
+                nam_nhap_hoc: profile?.nam_nhap_hoc,
+                trang_thai: profile?.trang_thai
             },
             hoc_luc: {
                 gpa_tich_luy: academic?.gpa_tich_luy,
@@ -302,6 +304,7 @@ router.get('/student/:ma_sv/rich-snapshot', async (req, res) => {
                 tin_chi_da_dat: academic?.tin_chi_da_dat,
                 tong_tin_chi_yeu_cau: academic?.tong_tin_chi_yeu_cau,
                 muc_canh_bao: academic?.muc_canh_bao,
+                hoc_ky_hien_tai: academic?.hoc_ky_hien_tai_uoc_tinh
             },
             mon_no: (progress || []).slice(0, 3).map(d => ({
                 ten_mon: d.ten_mon,
@@ -321,6 +324,18 @@ router.get('/student/:ma_sv/rich-snapshot', async (req, res) => {
                 ten_mon: e.ten_mon,
                 ngay_thi: e.ngay_thi,
                 phong_thi: e.phong_thi
+            })),
+            // ===== BỔ SUNG PHẦN GỢI Ý MÔN =====
+            goi_y_mon: (suggestedCourses.courses || []).map(c => ({
+                ma_mon: c.ma_mon,
+                ten_mon: c.ten_mon,
+                so_tin_chi: c.so_tin_chi,
+                hoc_ky_chuan: c.hoc_ky_chuan,
+                bat_buoc: c.bat_buoc,
+                nhom_tu_chon: c.nhom_tu_chon,
+                muc_uu_tien: c.muc_uu_tien,
+                ly_do_goi_y: c.ly_do_goi_y,
+                hoc_ky_goi_y: c.hoc_ky_goi_y
             }))
         };
 
