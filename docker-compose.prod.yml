@@ -1,0 +1,45 @@
+# # docker-compose.prod.yml
+# # File này dùng để ghi đè cấu hình khi deploy lên VPS.
+# # Mục đích: Đóng tất cả các port thừa, chỉ mở port 80 cho Web và bind DB vào 127.0.0.1
+
+# services:
+#   # 1. Các service Backend: Đóng hoàn toàn port, chỉ giao tiếp nội bộ trong Docker
+#   intent-service:
+#     ports: !reset []
+
+#   ai-service:
+#     ports: !reset []
+
+#   data-service:
+#     ports: !reset []
+
+#   # 2. Các service Database và Admin Tools: Bind vào 127.0.0.1 (Localhost)
+#   # Hacker từ Internet không thể thấy, chỉ máy VPS mới gọi được.
+#   mysql:
+#     ports: !reset
+#       - "127.0.0.1:3306:3306"
+
+#   redis:
+#     ports: !reset
+#       - "127.0.0.1:6379:6379"
+
+#   phpmyadmin:
+#     ports: !reset
+#       - "127.0.0.1:8080:80"
+
+#   redis-insight:
+#     ports: !reset
+#       - "127.0.0.1:5540:5540"
+
+#   # 3. Frontend: Mở port 80 ra ngoài cho Cloudflare gọi vào
+#   frontend:
+#     ports: !reset
+#       - "80:80"
+
+#   cloudflared:
+#     image: cloudflare/cloudflared:latest
+#     container_name: cloudflared
+#     restart: unless-stopped
+#     command: tunnel --no-autoupdate run --token eyJhIjoiYjg5OWYxYmNhZjU4Nzc4MWZjMmNhMzliZjIxMjA1YzIiLCJ0IjoiZGNjMzhhODEtYTNkNy00MzdhLTg4ZWMtYzFjN2Y2ZmMyMmE3IiwicyI6Ik9EUXhNbUkzTmpjdE1qRXlOUzAwWm1RekxXSmhObVl0Wm1Gak4yUTROR1kzT1dNeCJ9
+#     depends_on:
+#       - frontend
