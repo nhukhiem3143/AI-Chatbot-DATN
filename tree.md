@@ -1,37 +1,60 @@
 # File Tree: AI-Chatbot-DATN
 
-**Generated:** 10/27/2026, 7:01:59 PM
+**Generated:** 11/24/2026, 6:34:43 PM
 **Root Path:** `/home/chatbot/AI-Chatbot-DATN`
 
 ```
+├── 📁 data
 ├── 📁 backend
 │   ├── 📁 ai-service
+│   │   ├── 📁 chroma-db
+│   │   ├── 📁 intent-config
+│   │   ├── 📁 services
+│   │   │   └── 🐍 cache.py
 │   │   ├── ⚙️ .dockerignore
-│   │   ├── ⚙️ .env.example
 │   │   ├── 🐳 Dockerfile
 │   │   ├── 🐍 ai_engine.py
 │   │   ├── ⚙️ bot_config.yml
+│   │   ├── ⚙️ evaluations.json
 │   │   ├── 🐍 main.py
 │   │   ├── 📄 requirements.txt
+│   │   ├── 📄 route_logs.jsonl
 │   │   ├── 🐍 student_api.py
+│   │   ├── 🐍 test-retrieval.py
+│   │   └── 🐍 test_cli.py
 │   ├── 📁 data-service
 │   │   ├── 📁 src
+│   │   │   ├── 📁 api
+│   │   │   │   ├── 📄 axiosClient.js
+│   │   │   │   └── 📄 sentEmail.js
 │   │   │   ├── 📁 config
-│   │   │   │   ├── 📁 database
+│   │   │   │   ├── 📄 check_db.js
 │   │   │   │   └── 📄 database.js
 │   │   │   ├── 📁 middleware
+│   │   │   │   ├── 📄 apiLogger.js
 │   │   │   │   └── 📄 authMiddleware.js
 │   │   │   ├── 📁 routes
+│   │   │   │   ├── 📄 admin.js
+│   │   │   │   ├── 📄 advisor.js
+│   │   │   │   ├── 📄 advisorChat.js
 │   │   │   │   ├── 📄 auth.js
-│   │   │   │   └── 📄 chatbot.js
+│   │   │   │   ├── 📄 chatbot.js
+│   │   │   │   └── 📄 contact.js
 │   │   │   ├── 📁 services
+│   │   │   │   ├── 📄 academicService.js
+│   │   │   │   ├── 📄 advisorService.js
 │   │   │   │   ├── 📄 authService.js
 │   │   │   │   ├── 📄 chatService.js
-│   │   │   │   └── 📄 studentService.js
+│   │   │   │   ├── 📄 examService.js
+│   │   │   │   ├── 📄 ragService.js
+│   │   │   │   └── 📄 tuitionService.js
 │   │   ├── ⚙️ .dockerignore
-│   │   ├── ⚙️ .env.example
 │   │   ├── 🐳 Dockerfile
 │   │   ├── 📝 README.md
+│   │   ├── 📝 api-new.md
+│   │   ├── 📝 chatbot_group_apis.md
+│   │   ├── 📝 cấu trúc file.md
+│   │   ├── 📝 mk-sinhvien.md
 │   │   ├── ⚙️ package-lock.json
 │   │   ├── ⚙️ package.json
 │   │   └── 📄 server.js
@@ -42,12 +65,15 @@
 │   │   │   ├── ⚙️ responses.json
 │   │   │   └── ⚙️ settings.json
 │   │   ├── 📁 dataset
-│   │   │   ├── 📁 test
 │   │   │   ├── 📁 train
 │   │   │   ├── 📁 valid
+│   │   │   ├── 📁 test
+│   │   ├── 📁 logs
+│   │   │   └── 📄 unclear_queries.csv
 │   │   ├── 📁 models
 │   │   │   ├── 📄 intent_classifier.pkl
 │   │   │   └── ⚙️ model_info.json
+│   │   ├── 📁 reports
 │   │   ├── ⚙️ .dockerignore
 │   │   ├── 🐳 Dockerfile
 │   │   ├── 📝 README.md
@@ -57,91 +83,177 @@
 │   │   ├── 🐍 preprocess.py
 │   │   ├── 📄 requirements.txt
 │   │   └── 🐍 train.py
-│   ├── 📁 rag-service
-│   │   ├── 📁 chroma-db
-│   │   │   └── 📄 chroma.sqlite3
-│   │   ├── 📁 input
-│   │   │   ├── 📝 Phuc_luc_IV_V_VI_VII_VIII_kem_QC ĐTTX 2025_18_2_(222).md
-│   │   │   ├── 📝 phu_luc_I_II.md
-│   │   │   ├── 📝 quy_che_2025.md
-│   │   │   └── 📝 so_tay_GVCN_2025.md
-│   │   ├── ⚙️ .dockerignore
-│   │   ├── ⚙️ .env.example
-│   │   ├── 🐳 Dockerfile
-│   │   ├── 🐍 build_db.py
-│   │   └── 📄 requirements.txt
-│   └── 📝 tree.md
+│   └── 📁 rag-service
+│       ├── 📁 chroma-db
+│       │   └── 📄 chroma.sqlite3
+│       ├── 📁 input
+│       │   ├── ⚙️ .doc_meta.json
+│       │   ├── 📝 Phuc_luc_IV_V_VI_VII_VIII_kem_QC ĐTTX 2025_18_2_(222).md
+│       │   ├── 📝 phu_luc_I_II.md
+│       │   ├── 📝 quy_che_2025.md
+│       │   └── 📝 so_tay_GVCN_2025.md
+│       ├── ⚙️ .dockerignore
+│       ├── 🐳 Dockerfile
+│       ├── 🐍 build_db.py
+│       ├── 📝 cách chạy.md
+│       └── 📄 requirements.txt
 ├── 📁 frontend
 │   ├── 📁 public
-│   │   └── 🖼️ favicon.svg
+│   │   ├── 🖼️ anh-truong.jpg
+│   │   ├── 🖼️ bot.jpg
+│   │   ├── 🖼️ bot_icon.jpg
+│   │   ├── 📄 chat-widget.js
+│   │   ├── 🖼️ erd.png
+│   │   ├── 🖼️ etali.png
+│   │   ├── 🖼️ favicon.svg
+│   │   ├── 🖼️ icon.gif
+│   │   ├── 🖼️ icon.png
+│   │   ├── 🖼️ icon_dong.gif
+│   │   ├── 🖼️ logo.png
+│   │   ├── 🖼️ logo_title.png
+│   │   ├── 🖼️ tnut.png
+│   │   └── 🖼️ vite.svg
 │   ├── 📁 src
 │   │   ├── 📁 assets
 │   │   │   ├── 📁 icons
-│   │   │   │   └── 🖼️ logo.svg
+│   │   │   │   ├── 🖼️ admin.png
+│   │   │   │   ├── 🖼️ bot-logo.png
+│   │   │   │   ├── 🖼️ bot.gif
+│   │   │   │   ├── 🖼️ campus.jpg
+│   │   │   │   ├── 🖼️ chat-icon-noback.gif
+│   │   │   │   ├── 🖼️ chat-icon.gif
+│   │   │   │   ├── 🖼️ chat-icon2.gif
+│   │   │   │   ├── 🖼️ co-van.png
+│   │   │   │   ├── 🖼️ cũng xịn.png
+│   │   │   │   ├── 🖼️ hoctap.png
+│   │   │   │   ├── 🖼️ học.png
+│   │   │   │   ├── 🖼️ logo-bot.png
+│   │   │   │   ├── 🖼️ logo-side.png
+│   │   │   │   ├── 🖼️ logo-sidebar.png
+│   │   │   │   ├── 🖼️ logo-tnut.png
+│   │   │   │   ├── 🖼️ logo.jpg
+│   │   │   │   ├── 🖼️ logo.png
+│   │   │   │   ├── 🖼️ logo.svg
+│   │   │   │   ├── 🖼️ logo_etali.png
+│   │   │   │   ├── 🖼️ react.svg
+│   │   │   │   ├── 🖼️ sinh-vien.png
+│   │   │   │   ├── 🖼️ student.gif
+│   │   │   │   ├── 🖼️ sv.gif
+│   │   │   │   ├── 🖼️ tnut.png
+│   │   │   │   └── 🖼️ user.png
 │   │   │   └── 📁 sounds
-│   │   │       └── ⚙️ .gitkeep
+│   │   │       ├── ⚙️ .gitkeep
+│   │   │       ├── 🎵 back.mp3
+│   │   │       ├── 🎵 go_phim.mp3
+│   │   │       ├── 🎵 nhan.mp3
+│   │   │       ├── 🎵 receive.mp3
+│   │   │       ├── 🎵 send.mp3
+│   │   │       ├── 🎵 ting.mp3
+│   │   │       └── 🎵 tinh_tinh.mp3
 │   │   ├── 📁 components
 │   │   │   ├── 📁 Charts
 │   │   │   │   ├── 📄 ChartCard.tsx
 │   │   │   │   ├── 📄 StatCard.tsx
 │   │   │   │   └── 📄 chartTheme.ts
 │   │   │   ├── 📁 Chat
+│   │   │   │   ├── 📄 BotAvatar.tsx
 │   │   │   │   ├── 🎨 Chat.css
+│   │   │   │   ├── 🎨 ChatInput.css
 │   │   │   │   ├── 📄 ChatInput.tsx
 │   │   │   │   ├── 📄 ChatWidget.tsx
 │   │   │   │   ├── 📄 DataCards.tsx
+│   │   │   │   ├── 📄 Markdown.tsx
 │   │   │   │   ├── 📄 MessageBubble.tsx
 │   │   │   │   └── 📄 TypingIndicator.tsx
 │   │   │   ├── 📁 Layout
 │   │   │   │   ├── 📄 AppLayout.tsx
 │   │   │   │   ├── 📄 Footer.tsx
+│   │   │   │   ├── 🎨 FooterContact.css
 │   │   │   │   ├── 📄 Header.tsx
 │   │   │   │   ├── 📄 PublicLayout.tsx
 │   │   │   │   ├── 📄 Sidebar.tsx
+│   │   │   │   ├── 🎨 SidebarLogo.css
 │   │   │   │   └── 📄 menus.ts
 │   │   │   └── 📄 ProtectedRoute.tsx
 │   │   ├── 📁 context
 │   │   │   ├── 📄 AuthContext.tsx
-│   │   │   └── 📄 demoAccounts.ts
+│   │   │   ├── 📄 ChatContext.tsx
+│   │   │   └── 📄 UnreadContext.tsx
 │   │   ├── 📁 hooks
 │   │   │   ├── 📄 useAdmin.ts
-│   │   │   └── 📄 useChat.ts
+│   │   │   └── 📄 useStudentGroup.ts
 │   │   ├── 📁 pages
 │   │   │   ├── 📁 admin
 │   │   │   │   ├── 📄 AdminDashboard.tsx
+│   │   │   │   ├── 📄 AdminLogsPage.tsx
 │   │   │   │   ├── 🎨 AdminPage.css
 │   │   │   │   ├── 📄 AdminPage.tsx
-│   │   │   │   ├── 🎨 QuanLyDiem.css
-│   │   │   │   └── 📄 QuanLyDiem.tsx
+│   │   │   │   ├── 📄 AdminStudentsPage.tsx
+│   │   │   │   ├── 📄 AdminUsersPage.tsx
+│   │   │   │   ├── 🎨 BotConfigPage.css
+│   │   │   │   ├── 📄 BotConfigPage.tsx
+│   │   │   │   ├── 📄 DocResultModal.tsx
+│   │   │   │   ├── 📄 EvaluatePage.tsx
+│   │   │   │   ├── 📄 FileUploader.tsx
+│   │   │   │   ├── 📄 TestRagPage.tsx
+│   │   │   │   └── 📄 TestSqlPage.tsx
 │   │   │   ├── 📁 advisor
+│   │   │   │   ├── 📄 AdvisorChat.tsx
 │   │   │   │   ├── 🎨 AdvisorInbox.css
-│   │   │   │   └── 📄 AdvisorInbox.tsx
+│   │   │   │   ├── 📄 AdvisorInbox.tsx
+│   │   │   │   ├── 🎨 AdvisorPages.css
+│   │   │   │   ├── 📄 AdvisorReports.tsx
+│   │   │   │   ├── 📄 AdvisorStudents.tsx
+│   │   │   │   ├── 🎨 DirectChat.css
+│   │   │   │   └── 📄 DirectChat.tsx
 │   │   │   ├── 📁 auth
 │   │   │   │   ├── 🎨 Auth.css
-│   │   │   │   ├── 📄 Login.tsx
-│   │   │   │   └── 📄 Register.tsx
+│   │   │   │   └── 📄 Login.tsx
 │   │   │   ├── 📁 bot
 │   │   │   │   ├── 🎨 ChatPage.css
 │   │   │   │   ├── 📄 ChatPage.tsx
-│   │   │   │   └── 📄 FileUploader.tsx
+│   │   │   │   ├── 🎨 ConversationList.css
+│   │   │   │   └── 📄 ConversationList.tsx
 │   │   │   ├── 📁 home
 │   │   │   │   ├── 🎨 HomePage.css
 │   │   │   │   └── 📄 HomePage.tsx
 │   │   │   ├── 📁 student
+│   │   │   │   ├── 📄 InfoList.tsx
+│   │   │   │   ├── 📄 PageToolbar.tsx
+│   │   │   │   ├── 🎨 StudentAdvisor.css
+│   │   │   │   ├── 📄 StudentAdvisor.tsx
+│   │   │   │   ├── 🎨 StudentExams.css
+│   │   │   │   ├── 📄 StudentExams.tsx
+│   │   │   │   ├── 🎨 StudentGrades.css
+│   │   │   │   ├── 📄 StudentGrades.tsx
+│   │   │   │   ├── 🎨 StudentOverview.css
+│   │   │   │   ├── 📄 StudentOverview.tsx
 │   │   │   │   ├── 🎨 StudentPortal.css
-│   │   │   │   └── 📄 StudentPortal.tsx
+│   │   │   │   ├── 🎨 StudentProfile.css
+│   │   │   │   ├── 📄 StudentProfile.tsx
+│   │   │   │   ├── 🎨 StudentProgress.css
+│   │   │   │   ├── 📄 StudentProgress.tsx
+│   │   │   │   ├── 🎨 StudentRegister.css
+│   │   │   │   ├── 📄 StudentRegister.tsx
+│   │   │   │   ├── 🎨 StudentSidebar.css
+│   │   │   │   ├── 🎨 StudentTuition.css
+│   │   │   │   └── 📄 StudentTuition.tsx
 │   │   │   ├── 📄 AboutPage.tsx
 │   │   │   ├── 📄 ContactPage.tsx
 │   │   │   └── 📄 PlaceholderPage.tsx
 │   │   ├── 📁 services
 │   │   │   ├── 📄 adminService.ts
+│   │   │   ├── 📄 advisorChatService.ts
+│   │   │   ├── 📄 advisorInboxService.ts
 │   │   │   ├── 📄 apiClient.ts
-│   │   │   ├── 📄 chatService.ts
-│   │   │   └── 📄 mockData.ts
+│   │   │   └── 📄 chatService.ts
 │   │   ├── 📁 types
 │   │   │   └── 📄 index.ts
 │   │   ├── 📁 utils
-│   │   │   └── 📄 grade.ts
+│   │   │   ├── 📄 format.ts
+│   │   │   ├── 📄 grade.ts
+│   │   │   ├── 📄 groupUtils.ts
+│   │   │   └── 📄 sound.ts
 │   │   ├── 🎨 App.css
 │   │   ├── 📄 App.tsx
 │   │   ├── 📄 config.ts
@@ -149,7 +261,6 @@
 │   │   ├── 📄 main.tsx
 │   │   └── 📄 vite-env.d.ts
 │   ├── ⚙️ .dockerignore
-│   ├── ⚙️ .env.example
 │   ├── ⚙️ .gitignore
 │   ├── 🐳 Dockerfile
 │   ├── 📝 README.md
@@ -163,13 +274,13 @@
 │   ├── ⚙️ tsconfig.node.json
 │   └── 📄 vite.config.ts
 ├── ⚙️ .dockerignore
-├── ⚙️ .env.example
 ├── ⚙️ .gitignore
 ├── 📝 README.md
-├── 📝 cách chạy.md
 ├── ⚙️ docker-compose.yml
-└── ⚙️ package-lock.json
+├── ⚙️ package-lock.json
+└── ⚙️ package.json
 ```
 
 ---
-*Generated by FileTree Pro Extension*
+
+_Generated by FileTree Pro Extension_

@@ -392,3 +392,362 @@
   font-size: 12.5px;
   color: var(--muted);
 }
+/* ---------- Trang Đánh giá Chatbot (EvaluatePage) ---------- */
+.eval-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+}
+.eval-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.eval-gen-row {
+  display: flex;
+  gap: 8px;
+}
+.eval-score-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.eval-score {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 0;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 700;
+  background: #e2e8f0;
+  color: #475569;
+}
+.eval-score.active {
+  background: var(--primary);
+  color: #fff;
+}
+.eval-score-hint {
+  margin-left: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.eval-right {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-height: calc(100vh - 150px);
+}
+.eval-tabs {
+  display: flex;
+  border-bottom: 1px solid #e2e8f0;
+}
+.eval-tab {
+  flex: 1;
+  padding: 16px;
+  border: 0;
+  background: #f8fafc;
+  font-weight: 600;
+  cursor: pointer;
+}
+.eval-tab.active {
+  background: #fff;
+  border-bottom: 2px solid var(--primary);
+}
+.eval-hist-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.eval-hist-head > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.eval-hist-head .badge {
+  flex: none;
+  align-self: flex-start;
+}
+
+/* --- Tablet: xếp 1 cột --- */
+@media (max-width: 1000px) {
+  .eval-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .eval-right {
+    max-height: none;
+    min-height: 280px;
+  }
+}
+
+/* --- Mobile --- */
+@media (max-width: 640px) {
+  .eval-grid {
+    gap: 14px;
+  }
+  .eval-col {
+    gap: 14px;
+  }
+
+  /* Ô nhập + nút Chạy: 16px để iOS không tự zoom, vùng chạm >= 44px */
+  .eval-gen-row .form-control,
+  .eval-gen-row .btn,
+  .eval-col textarea.form-control {
+    font-size: 16px;
+  }
+  .eval-gen-row .form-control,
+  .eval-gen-row .btn {
+    min-height: 44px;
+  }
+  .eval-gen-row .btn {
+    min-width: 72px;
+    justify-content: center;
+  }
+
+  /* Chấm điểm: 5 nút chia đều, gợi ý xuống dòng riêng */
+  .eval-score-row {
+    gap: 8px;
+  }
+  .eval-score-row > span:first-child {
+    flex-basis: 100%;
+  }
+  .eval-score {
+    flex: 1;
+    width: auto;
+    height: 44px;
+    border-radius: 12px;
+  }
+  .eval-score-hint {
+    flex-basis: 100%;
+    margin-left: 0;
+    font-size: 12px;
+  }
+
+  /* Tab gọn hơn */
+  .eval-tab {
+    padding: 12px 6px;
+    font-size: 13px;
+  }
+
+  /* Lịch sử: câu hỏi và badge điểm có thể xuống dòng */
+  .eval-hist-head {
+    flex-wrap: wrap;
+  }
+
+  /* Nút Copy và nội dung dài không tràn ngang */
+  .eval-right pre,
+  .eval-right [style*="monospace"] {
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+}
+/* ---------- Trang Test SQL / Test RAG ---------- */
+.tp-form-row {
+  display: flex;
+  gap: 12px;
+}
+.tp-field {
+  flex: 1;
+  min-width: 0;
+}
+.tp-field-side {
+  width: 250px;
+  flex: none;
+}
+.tp-label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.tp-api-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.tp-api-url {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-family: monospace;
+  color: var(--primary);
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+.tp-api-url svg {
+  flex: none;
+  margin-top: 3px;
+}
+
+.tp-json-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  background: #1e293b;
+  color: #e2e8f0;
+}
+.tp-json-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  min-width: 0;
+}
+.tp-json-body {
+  padding: 16px;
+  background: #0f172a;
+  overflow: auto;
+  max-height: 600px;
+}
+.tp-json-body pre {
+  margin: 0;
+  color: #38bdf8;
+  font-family: monospace;
+  font-size: 14px;
+}
+
+.tp-toggle-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  margin-bottom: 20px;
+  padding: 12px 16px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+.tp-toggle-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--text);
+}
+.tp-search-row {
+  display: flex;
+  gap: 12px;
+}
+.tp-timing-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+.tp-chunk-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.tp-chunk-src {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-weight: 600;
+  color: var(--primary);
+  overflow-wrap: anywhere;
+}
+.tp-chunk-src svg {
+  flex: none;
+}
+.tp-panel {
+  padding: 20px;
+  background: #f8fafc;
+  max-height: 800px;
+  overflow-y: auto;
+}
+.tp-context {
+  width: 100%;
+  height: 500px;
+  padding: 16px;
+  box-sizing: border-box;
+  font-family: monospace;
+  font-size: 14px;
+  line-height: 1.5;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  white-space: pre-wrap;
+}
+
+/* --- Mobile --- */
+@media (max-width: 640px) {
+  .tp-form-row {
+    flex-direction: column;
+  }
+  .tp-field-side {
+    width: 100%;
+  }
+  .tp-form-row .form-control,
+  .tp-search-row .form-control {
+    font-size: 16px;
+    min-height: 44px;
+  } /* chống iOS zoom */
+  .tp-submit,
+  .tp-search-row .btn {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  .tp-api-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .tp-json-head {
+    flex-wrap: wrap;
+    padding: 12px;
+  }
+  .tp-json-body {
+    padding: 12px;
+    max-height: 420px;
+  }
+  .tp-json-body pre {
+    font-size: 12.5px;
+  }
+
+  .tp-toggle-bar {
+    padding: 12px;
+  }
+  .tp-search-row {
+    flex-direction: column;
+  }
+
+  .tp-timing-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  /* 3 tab RAG: bỏ icon, chữ nhỏ lại để vừa 1 hàng */
+  .tp-tabs .eval-tab {
+    padding: 10px 4px;
+    font-size: 12px;
+    line-height: 1.3;
+  }
+  .tp-tabs .eval-tab svg {
+    display: none;
+  }
+
+  .tp-panel {
+    padding: 12px;
+    max-height: 70vh;
+  }
+  .tp-context {
+    height: 320px;
+    font-size: 13px;
+    padding: 12px;
+  }
+}

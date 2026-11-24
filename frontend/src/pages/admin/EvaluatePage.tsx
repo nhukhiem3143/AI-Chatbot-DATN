@@ -185,9 +185,9 @@ export default function EvaluatePage() {
         </div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24 }}>
+      <div className="eval-grid">
         {/* CỘT TRÁI: TEST & CHẤM ĐIỂM */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        <div className="eval-col">
           <div className="card" style={{ padding: 20 }}>
             <h3
               style={{
@@ -199,7 +199,7 @@ export default function EvaluatePage() {
             >
               <Play size={18} /> 1. Sinh câu trả lời
             </h3>
-            <div style={{ display: "flex", gap: 8 }}>
+            <div className="eval-gen-row">
               <input
                 type="text"
                 className="form-control flex-1"
@@ -227,6 +227,8 @@ export default function EvaluatePage() {
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: 8,
                   marginBottom: 12,
                 }}
               >
@@ -250,6 +252,7 @@ export default function EvaluatePage() {
                   padding: 16,
                   borderRadius: 8,
                   whiteSpace: "pre-wrap",
+                  overflowWrap: "anywhere",
                   lineHeight: 1.6,
                   border: "1px solid #e2e8f0",
                 }}
@@ -269,41 +272,18 @@ export default function EvaluatePage() {
                   2. Chấm điểm & Đánh giá
                 </h4>
 
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 12,
-                    marginBottom: 16,
-                  }}
-                >
+                <div className="eval-score-row">
                   <span style={{ fontWeight: 500 }}>Điểm chất lượng:</span>
                   {[1, 2, 3, 4, 5].map((s) => (
                     <button
                       key={s}
                       onClick={() => setScore(s)}
-                      style={{
-                        width: 36,
-                        height: 36,
-                        borderRadius: "50%",
-                        border: "none",
-                        cursor: "pointer",
-                        fontWeight: "bold",
-                        fontSize: 16,
-                        background: score === s ? "var(--primary)" : "#e2e8f0",
-                        color: score === s ? "white" : "#475569",
-                      }}
+                      className={`eval-score ${score === s ? "active" : ""}`}
                     >
                       {s}
                     </button>
                   ))}
-                  <span
-                    style={{
-                      fontSize: 13,
-                      color: "var(--text-muted)",
-                      marginLeft: 8,
-                    }}
-                  >
+                  <span className="eval-score-hint">
                     (1 = Tệ, 5 = Hoàn hảo)
                   </span>
                 </div>
@@ -345,28 +325,11 @@ export default function EvaluatePage() {
         </div>
 
         {/* CỘT PHẢI: CONTEXT & LỊCH SỬ */}
-        <div
-          className="card"
-          style={{
-            padding: 0,
-            display: "flex",
-            flexDirection: "column",
-            maxHeight: "calc(100vh - 150px)",
-          }}
-        >
-          <div style={{ display: "flex", borderBottom: "1px solid #e2e8f0" }}>
+        <div className="card eval-right">
+          <div className="eval-tabs">
             <button
               onClick={() => setActiveTab("context")}
-              style={{
-                flex: 1,
-                padding: 16,
-                border: "none",
-                background: activeTab === "context" ? "#fff" : "#f8fafc",
-                fontWeight: 600,
-                borderBottom:
-                  activeTab === "context" ? "2px solid var(--primary)" : "none",
-                cursor: "pointer",
-              }}
+              className={`eval-tab ${activeTab === "context" ? "active" : ""}`}
             >
               <BookOpen
                 size={16}
@@ -376,16 +339,7 @@ export default function EvaluatePage() {
             </button>
             <button
               onClick={() => setActiveTab("history")}
-              style={{
-                flex: 1,
-                padding: 16,
-                border: "none",
-                background: activeTab === "history" ? "#fff" : "#f8fafc",
-                fontWeight: 600,
-                borderBottom:
-                  activeTab === "history" ? "2px solid var(--primary)" : "none",
-                cursor: "pointer",
-              }}
+              className={`eval-tab ${activeTab === "history" ? "active" : ""}`}
             >
               <History
                 size={16}
@@ -423,6 +377,7 @@ export default function EvaluatePage() {
                     style={{
                       fontSize: 14,
                       whiteSpace: "pre-wrap",
+                      overflowWrap: "anywhere",
                       fontFamily: "monospace",
                       lineHeight: 1.5,
                       paddingTop: 36,
@@ -454,13 +409,7 @@ export default function EvaluatePage() {
                       padding: 16,
                     }}
                   >
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        marginBottom: 8,
-                      }}
-                    >
+                    <div className="eval-hist-head">
                       <span
                         style={{ fontWeight: 600, color: "var(--primary)" }}
                       >
@@ -488,6 +437,7 @@ export default function EvaluatePage() {
                         fontStyle: "italic",
                         borderLeft: "3px solid #cbd5e1",
                         paddingLeft: 8,
+                        overflowWrap: "anywhere",
                       }}
                     >
                       "{h.feedback || "Không có nhận xét"}"

@@ -66,6 +66,15 @@ export default function TestSqlPage() {
     }
   };
 
+  const statBox = {
+    background: "#f8fafc",
+    padding: 12,
+    borderRadius: 8,
+    border: "1px solid #e2e8f0",
+    minWidth: 0,
+    overflowWrap: "anywhere",
+  } as const;
+
   return (
     <div className="page">
       <div className="page-head">
@@ -83,18 +92,9 @@ export default function TestSqlPage() {
           onSubmit={handleSearch}
           style={{ display: "flex", flexDirection: "column", gap: 16 }}
         >
-          <div style={{ display: "flex", gap: 12 }}>
-            <div style={{ flex: 1 }}>
-              <label
-                style={{
-                  fontSize: 13,
-                  fontWeight: 600,
-                  marginBottom: 4,
-                  display: "block",
-                }}
-              >
-                Câu hỏi của người dùng
-              </label>
+          <div className="tp-form-row">
+            <div className="tp-field">
+              <label className="tp-label">Câu hỏi của người dùng</label>
               <input
                 type="text"
                 className="form-control"
@@ -103,15 +103,8 @@ export default function TestSqlPage() {
                 onChange={(e) => setQuestion(e.target.value)}
               />
             </div>
-            <div style={{ width: 250 }}>
-              <label
-                style={{
-                  fontSize: 13,
-                  fontWeight: 600,
-                  marginBottom: 4,
-                  display: "block",
-                }}
-              >
+            <div className="tp-field-side">
+              <label className="tp-label">
                 Mã sinh viên (Giả lập đăng nhập)
               </label>
               <input
@@ -125,7 +118,7 @@ export default function TestSqlPage() {
           </div>
           <button
             type="submit"
-            className="btn btn-primary"
+            className="btn btn-primary tp-submit"
             disabled={loading || !question.trim()}
             style={{ alignSelf: "flex-start" }}
           >
@@ -165,18 +158,12 @@ export default function TestSqlPage() {
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+                gridTemplateColumns:
+                  "repeat(auto-fit, minmax(min(200px, 100%), 1fr))",
                 gap: 16,
               }}
             >
-              <div
-                style={{
-                  background: "#f8fafc",
-                  padding: 12,
-                  borderRadius: 8,
-                  border: "1px solid #e2e8f0",
-                }}
-              >
+              <div style={statBox}>
                 <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
                   Intent (Ý định)
                 </div>
@@ -184,14 +171,7 @@ export default function TestSqlPage() {
                   {result.route_info?.intent || "Không xác định"}
                 </div>
               </div>
-              <div
-                style={{
-                  background: "#f8fafc",
-                  padding: 12,
-                  borderRadius: 8,
-                  border: "1px solid #e2e8f0",
-                }}
-              >
+              <div style={statBox}>
                 <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
                   Action (Hành động)
                 </div>
@@ -199,14 +179,7 @@ export default function TestSqlPage() {
                   {result.route_info?.action || "Không xác định"}
                 </div>
               </div>
-              <div
-                style={{
-                  background: "#f8fafc",
-                  padding: 12,
-                  borderRadius: 8,
-                  border: "1px solid #e2e8f0",
-                }}
-              >
+              <div style={statBox}>
                 <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
                   API Group
                 </div>
@@ -225,17 +198,14 @@ export default function TestSqlPage() {
 
           {/* API ĐƯỢC GỌI */}
           <div
-            className="card"
+            className="card tp-api-card"
             style={{
               padding: 16,
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
               background: "#f8fafc",
               borderLeft: "4px solid var(--primary)",
             }}
           >
-            <div>
+            <div style={{ minWidth: 0 }}>
               <div
                 style={{
                   fontSize: 13,
@@ -246,19 +216,11 @@ export default function TestSqlPage() {
               >
                 2. Đường dẫn API thực tế hệ thống gọi (Node.js):
               </div>
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  fontFamily: "monospace",
-                  color: "var(--primary)",
-                }}
-              >
-                <ExternalLink size={16} /> {result.api_url}
+              <div className="tp-api-url">
+                <ExternalLink size={16} /> <span>{result.api_url}</span>
               </div>
             </div>
-            <span className="badge badge-blue">
+            <span className="badge badge-blue" style={{ flex: "none" }}>
               Thời gian: {result.execution_time_ms} ms
             </span>
           </div>
@@ -266,46 +228,15 @@ export default function TestSqlPage() {
           {/* DATA JSON */}
           {result.data ? (
             <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-              <div
-                style={{
-                  background: "#1e293b",
-                  color: "#e2e8f0",
-                  padding: "12px 16px",
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                }}
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 8,
-                    fontWeight: 600,
-                  }}
-                >
-                  <Database size={18} /> 3. Dữ liệu JSON trả về (Dùng để nhồi
-                  vào Prompt cho LLM)
+              <div className="tp-json-head">
+                <div className="tp-json-title">
+                  <Database size={18} style={{ flex: "none" }} /> 3. Dữ liệu
+                  JSON trả về (Dùng để nhồi vào Prompt cho LLM)
                 </div>
                 <CopyButton text={JSON.stringify(result.data, null, 2)} />
               </div>
-              <div
-                style={{
-                  background: "#0f172a",
-                  padding: 16,
-                  overflowX: "auto",
-                  maxHeight: 600,
-                  overflowY: "auto",
-                }}
-              >
-                <pre
-                  style={{
-                    margin: 0,
-                    color: "#38bdf8",
-                    fontFamily: "monospace",
-                    fontSize: 14,
-                  }}
-                >
+              <div className="tp-json-body">
+                <pre>
                   <code>{JSON.stringify(result.data, null, 2)}</code>
                 </pre>
               </div>

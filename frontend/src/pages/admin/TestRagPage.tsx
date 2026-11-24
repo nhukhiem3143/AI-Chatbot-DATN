@@ -73,26 +73,12 @@ export default function TestRagPage() {
     isPost: boolean;
   }) => (
     <div className="card" style={{ padding: 16, marginBottom: 12 }}>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          marginBottom: 8,
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-            fontWeight: 600,
-            color: "var(--primary)",
-          }}
-        >
+      <div className="tp-chunk-head">
+        <div className="tp-chunk-src">
           <span className="badge badge-blue">#{index}</span>{" "}
           <FileText size={16} /> {chunk.source}
         </div>
-        <div style={{ display: "flex", gap: 8 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
           {isPost && (
             <span className="badge badge-violet">
               Rerank: {chunk.rerank_score?.toFixed(4)}
@@ -108,6 +94,7 @@ export default function TestRagPage() {
           fontSize: 14,
           lineHeight: 1.6,
           whiteSpace: "pre-wrap",
+          overflowWrap: "anywhere",
           color: "var(--text)",
         }}
       >
@@ -127,28 +114,9 @@ export default function TestRagPage() {
 
       <div className="card" style={{ padding: 20, marginBottom: 20 }}>
         {/* Thanh công tắc bật/tắt Rerank */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 16,
-            marginBottom: 20,
-            padding: "12px 16px",
-            backgroundColor: "#f8fafc",
-            borderRadius: 8,
-            border: "1px solid #e2e8f0",
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              fontWeight: 600,
-              color: "var(--text)",
-            }}
-          >
-            <BrainCircuit size={20} />
+        <div className="tp-toggle-bar">
+          <div className="tp-toggle-title">
+            <BrainCircuit size={20} style={{ flex: "none" }} />
             Sử dụng Rerank (bge-reranker-v2-m3)
           </div>
 
@@ -158,6 +126,7 @@ export default function TestRagPage() {
               display: "inline-block",
               width: 50,
               height: 26,
+              flex: "none",
               cursor: loadingModel ? "not-allowed" : "pointer",
             }}
           >
@@ -221,7 +190,7 @@ export default function TestRagPage() {
           )}
         </div>
 
-        <form onSubmit={handleSearch} style={{ display: "flex", gap: 12 }}>
+        <form onSubmit={handleSearch} className="tp-search-row">
           <input
             type="text"
             className="form-control flex-1"
@@ -262,8 +231,8 @@ export default function TestRagPage() {
                 gap: 8,
               }}
             >
-              <Clock size={20} /> Thời gian xử lý Pipeline (
-              {result.timings.total_ms} ms)
+              <Clock size={20} style={{ flex: "none" }} /> Thời gian xử lý
+              Pipeline ({result.timings.total_ms} ms)
             </h3>
 
             <div
@@ -274,19 +243,14 @@ export default function TestRagPage() {
                 background: "#f8fafc",
                 padding: 12,
                 borderRadius: 8,
+                overflowWrap: "anywhere",
               }}
             >
               <b>Query gốc:</b> {result.query} <br />
               <b>Query mở rộng:</b> {result.enhanced_query}
             </div>
 
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
-                gap: 12,
-              }}
-            >
+            <div className="tp-timing-grid">
               {[
                 {
                   label: "Xử lý query",
@@ -330,20 +294,11 @@ export default function TestRagPage() {
           </div>
 
           {/* TABS CHUYỂN ĐỔI DỮ LIỆU */}
-          <div className="card" style={{ padding: 0 }}>
-            <div style={{ display: "flex", borderBottom: "1px solid #e2e8f0" }}>
+          <div className="card" style={{ padding: 0, overflow: "hidden" }}>
+            <div className="eval-tabs tp-tabs">
               <button
                 onClick={() => setActiveTab("pre")}
-                style={{
-                  flex: 1,
-                  padding: 16,
-                  border: "none",
-                  background: activeTab === "pre" ? "#fff" : "#f8fafc",
-                  fontWeight: 600,
-                  borderBottom:
-                    activeTab === "pre" ? "2px solid var(--primary)" : "none",
-                  cursor: "pointer",
-                }}
+                className={`eval-tab ${activeTab === "pre" ? "active" : ""}`}
               >
                 <Layers
                   size={16}
@@ -353,16 +308,7 @@ export default function TestRagPage() {
               </button>
               <button
                 onClick={() => setActiveTab("post")}
-                style={{
-                  flex: 1,
-                  padding: 16,
-                  border: "none",
-                  background: activeTab === "post" ? "#fff" : "#f8fafc",
-                  fontWeight: 600,
-                  borderBottom:
-                    activeTab === "post" ? "2px solid var(--primary)" : "none",
-                  cursor: "pointer",
-                }}
+                className={`eval-tab ${activeTab === "post" ? "active" : ""}`}
               >
                 <Layers
                   size={16}
@@ -372,32 +318,14 @@ export default function TestRagPage() {
               </button>
               <button
                 onClick={() => setActiveTab("context")}
-                style={{
-                  flex: 1,
-                  padding: 16,
-                  border: "none",
-                  background: activeTab === "context" ? "#fff" : "#f8fafc",
-                  fontWeight: 600,
-                  borderBottom:
-                    activeTab === "context"
-                      ? "2px solid var(--primary)"
-                      : "none",
-                  cursor: "pointer",
-                }}
+                className={`eval-tab ${activeTab === "context" ? "active" : ""}`}
               >
                 <Send size={16} style={{ display: "inline", marginRight: 8 }} />
                 Context gửi LLM
               </button>
             </div>
 
-            <div
-              style={{
-                padding: 20,
-                background: "#f8fafc",
-                maxHeight: 800,
-                overflowY: "auto",
-              }}
-            >
+            <div className="tp-panel">
               {/* TAB 1: TRƯỚC RERANK */}
               {activeTab === "pre" && (
                 <div style={{ display: "flex", flexDirection: "column" }}>
@@ -444,17 +372,7 @@ export default function TestRagPage() {
                   <textarea
                     readOnly
                     value={result.final_context}
-                    style={{
-                      width: "100%",
-                      height: 500,
-                      padding: 16,
-                      fontFamily: "monospace",
-                      fontSize: 14,
-                      borderRadius: 8,
-                      border: "1px solid #cbd5e1",
-                      lineHeight: 1.5,
-                      whiteSpace: "pre-wrap",
-                    }}
+                    className="tp-context"
                   />
                 </div>
               )}

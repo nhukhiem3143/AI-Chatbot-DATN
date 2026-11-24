@@ -1,14 +1,14 @@
 {
-  "confidence_threshold": 0.55,
+  "confidence_threshold": 0.5,
   "margin_threshold": 0,
   "min_words": 0,
   "history_turns": 6,
   "superclass_thresholds": {
-    "rag": 0.42,
+    "rag": 0.35,
     "personal": 0.55,
     "llm_rag": 0.7,
     "smalltalk": 0.55,
-    "refuse": 0.6,
+    "refuse": 0.8,
     "clarify": 0.5
   },
   "tuned_on": "valid",
