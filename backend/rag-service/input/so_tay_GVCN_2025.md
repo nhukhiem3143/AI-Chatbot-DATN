@@ -131,10 +131,10 @@ Chiến lược phát triển: Với phương châm “Trí thức không giới
 - Quản lý công nghiệp;
 - Kinh tế công nghiệp;
 - Ngôn ngữ Anh;
-- Kỹ thuật điều khiển và Tự động hóa (Dự kiến tuyển sinh đầu năm 2026);
+- Kỹ thuật điều khiển và Tự động hóa;
 - Kỹ thuật máy tính;
-- Công nghệ kỹ thuật điện, điện tử (Dự kiến tuyển sinh trong năm 2025);
-- Công nghệ kỹ thuật cơ khí (Dự kiến tuyển sinh trong năm 2025).
+- Công nghệ kỹ thuật điện, điện tử ;
+- Công nghệ kỹ thuật cơ khí.
 
 **Ưu điểm chương trình:**
 

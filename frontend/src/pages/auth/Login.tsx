@@ -1,48 +1,61 @@
-import { useState, type FormEvent } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Eye, EyeOff, GraduationCap } from 'lucide-react'
-import { useAuth } from '../../context/AuthContext'
-import { roleHome } from '../../components/Layout/menus'
+import { useState, type FormEvent } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Eye,
+  EyeOff,
+  GraduationCap,
+} from "lucide-react";
+import { useAuth } from "../../context/AuthContext";
+import { roleHome } from "../../components/Layout/menus";
 // Đặt ảnh vào src/assets/ với đúng tên (hoặc sửa lại đường dẫn bên dưới)
-import campusImg from '../../assets/icons/campus.jpg'
-import logoImg from '../../assets/icons/logo.png'
-import './Auth.css'
+import campusImg from "../../assets/icons/campus.jpg";
+import logoImg from "../../assets/icons/logo.png";
+import "./Auth.css";
 
 export default function Login() {
-  const { login } = useAuth()
-  const navigate = useNavigate()
-  const location = useLocation()
-  const from = (location.state as { from?: string } | null)?.from
+  const { login } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const from = (location.state as { from?: string } | null)?.from;
 
-  const [identifier, setIdentifier] = useState('')
-  const [password, setPassword] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
   const submit = async (e?: FormEvent) => {
-    e?.preventDefault()
-    setError('')
-    setBusy(true)
+    e?.preventDefault();
+    setError("");
+    setBusy(true);
     try {
-      const user = await login(identifier, password)
-      navigate(from ?? roleHome[user.role], { replace: true })
+      const user = await login(identifier, password);
+      navigate(from ?? roleHome[user.role], { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Đăng nhập thất bại')
+      setError(err instanceof Error ? err.message : "Đăng nhập thất bại");
     } finally {
-      setBusy(false)
+      setBusy(false);
     }
-  }
+  };
 
   return (
     <div className="lg">
       {/* ===== Cột trái: ảnh + giới thiệu ===== */}
-      <aside className="lg-side" style={{ backgroundImage: `url(${campusImg})` }}>
+      <aside
+        className="lg-side"
+        style={{ backgroundImage: `url(${campusImg})` }}
+      >
         <div className="lg-side-overlay" />
 
         <div className="lg-brand">
           <span className="lg-logo">
-            {logoImg ? <img src={logoImg} alt="Logo" /> : <GraduationCap size={22} />}
+            {logoImg ? (
+              <img src={logoImg} alt="Logo" />
+            ) : (
+              <GraduationCap size={22} />
+            )}
           </span>
           <div>
             <strong>Cố vấn Học tập AI</strong>
@@ -62,8 +75,8 @@ export default function Login() {
             Học tập Thông minh
           </h2>
           <p>
-            Giải đáp học vụ, tuyển sinh, học phí và tư vấn học tập cho sinh viên với công nghệ
-            RAG + RASA + LLM tiên tiến.
+            Giải đáp học vụ, tuyển sinh, học phí và tư vấn học tập cho sinh viên
+            với công nghệ RAG + RASA + LLM tiên tiến.
           </p>
           <div className="lg-chips">
             <span>RAG + LLM</span>
@@ -81,9 +94,6 @@ export default function Login() {
           </Link>
 
           <form className="lg-form" onSubmit={submit}>
-            <div className="lg-eyebrow">
-              <span /> QUẢN TRỊ HỆ THỐNG
-            </div>
             <h1>Đăng nhập</h1>
 
             <label className="lg-field">
@@ -102,7 +112,7 @@ export default function Login() {
               <span>Mật khẩu</span>
               <div className="lg-pass">
                 <input
-                  type={showPassword ? 'text' : 'password'}
+                  type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Nhập mật khẩu"
@@ -113,7 +123,7 @@ export default function Login() {
                   type="button"
                   className="lg-eye"
                   onClick={() => setShowPassword((v) => !v)}
-                  aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
                   tabIndex={-1}
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -124,17 +134,21 @@ export default function Login() {
             {error && <div className="form-error">{error}</div>}
 
             <button className="lg-submit" disabled={busy}>
-              {busy ? 'Đang xác thực...' : (<>Đăng nhập <ArrowRight size={16} /></>)}
+              {busy ? (
+                "Đang xác thực..."
+              ) : (
+                <>
+                  Đăng nhập <ArrowRight size={16} />
+                </>
+              )}
             </button>
 
             <p className="lg-note">
-              Hệ thống dành riêng cho quản trị viên ETALI
-              <br />
               Quên mật khẩu? Vui lòng liên hệ bộ phận CNTT
             </p>
           </form>
         </div>
       </main>
     </div>
-  )
+  );
 }

@@ -782,19 +782,6 @@
   }
 }
 
-@media (max-width: 480px) {
-  .widget {
-    right: 8px;
-    bottom: 8px;
-    width: calc(100vw - 16px);
-    /* Dùng dvh để tự động trừ đi thanh địa chỉ của trình duyệt mobile */
-    height: calc(100dvh - 16px);
-    max-height: calc(100dvh - 16px);
-    /* Thêm fallback cho trình duyệt cũ */
-    height: calc(100vh - 16px);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .msg,
   .widget,
@@ -1081,6 +1068,51 @@
       0 0 0 12px rgba(91, 141, 239, 0);
   }
 }
+
+/* ---------- Mobile: khóa tương tác bên ngoài khi mở chat ---------- */
+.widget-backdrop {
+  display: none;
+}
+
+@media (max-width: 480px), (pointer: coarse) {
+  .widget-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 9998;
+    background: rgba(15, 23, 42, 0.45);
+    touch-action: none; /* vuốt trên lớp phủ không cuộn trang */
+  }
+
+  .widget {
+    z-index: 9999;
+    /* chừa phía trên để có chỗ chạm ra ngoài */
+    max-height: calc(100vh - 80px);
+    max-height: calc(100dvh - 80px);
+  }
+
+  .widget-head,
+  .widget-quick,
+  .widget-note {
+    touch-action: none;
+  }
+
+  .widget-body,
+  .chat-input textarea {
+    overscroll-behavior: contain; /* cuộn hết khung chat không lan ra trang */
+  }
+}
+
+@media (max-width: 480px) {
+  .widget {
+    right: 8px;
+    bottom: 8px;
+    width: calc(100vw - 16px);
+    height: calc(100vh - 80px); /* fallback đặt trước */
+    height: calc(100dvh - 80px); /* trình duyệt mới dùng dòng này */
+  }
+}
+
 /* Tối ưu hiệu năng cho thiết bị cảm ứng (Mobile/Tablet) */
 @media (pointer: coarse) {
   .widget .msg {

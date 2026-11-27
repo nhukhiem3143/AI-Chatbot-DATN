@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Minus, Volume2, VolumeX, Loader2, RotateCcw } from "lucide-react"; // Thêm RotateCcw
 import { CHAT_EVENTS } from "../../config";
 import { useAuth } from "../../context/AuthContext";
@@ -43,10 +44,62 @@ function getWelcomeMessage(role: Role, userName?: string): string {
   }
 }
 
+// Phải trùng với media query trong Chat.css
+const MOBILE_QUERY = "(max-width: 480px), (pointer: coarse)";
+
+// Khóa cuộn trang phía sau khi mở chat trên mobile
+function useMobileScrollLock(locked: boolean) {
+  useEffect(() => {
+    if (!locked || !window.matchMedia(MOBILE_QUERY).matches) return;
+
+    const html = document.documentElement;
+    const body = document.body;
+    const scrollY = window.scrollY;
+    const path = window.location.pathname;
+
+    const prevBody = {
+      position: body.style.position,
+      top: body.style.top,
+      left: body.style.left,
+      right: body.style.right,
+      width: body.style.width,
+      overflow: body.style.overflow,
+    };
+    const prevHtmlOverflow = html.style.overflow;
+    const prevOverscroll = html.style.overscrollBehavior;
+
+    html.style.overflow = "hidden";
+    html.style.overscrollBehavior = "none"; // hạn chế kéo để tải lại trang
+    Object.assign(body.style, {
+      position: "fixed",
+      top: `-${scrollY}px`,
+      left: "0",
+      right: "0",
+      width: "100%",
+      overflow: "hidden",
+    });
+
+    return () => {
+      Object.assign(body.style, prevBody);
+      html.style.overflow = prevHtmlOverflow;
+      html.style.overscrollBehavior = prevOverscroll;
+
+      // Chỉ trả lại vị trí cuộn nếu vẫn đang ở trang cũ
+      if (window.location.pathname === path) {
+        const prevBehavior = html.style.scrollBehavior;
+        html.style.scrollBehavior = "auto"; // tránh trang bị trượt khi đóng chat
+        window.scrollTo(0, scrollY);
+        html.style.scrollBehavior = prevBehavior;
+      }
+    };
+  }, [locked]);
+}
+
 export default function ChatWidget({ role, defaultOpen = false }: Props) {
   const [open, setOpen] = useState(defaultOpen);
   const [unread, setUnread] = useState(!defaultOpen);
   const [sound, setSound] = useState(isSoundOn());
+  useMobileScrollLock(open);
   const { user } = useAuth();
   const activeRole: Role = user?.role || role;
 
@@ -124,98 +177,112 @@ export default function ChatWidget({ role, defaultOpen = false }: Props) {
     };
   }, []);
 
-  const showQuick = chat.messages.length === 0 && !chat.typing;
+  const showQuick =
+    !chat.loadingSidebar && chat.messages.length === 0 && !chat.typing;
 
   return (
     <>
-      {open && (
-        <section className="widget" aria-label="Trợ lý ảo">
-          <header className="widget-head">
-            <span className="widget-avatar">
-              <BotAvatar size={20} />
-              <i className="online" />
-            </span>
-            <div>
-              <b>
-                {activeRole === "guest" ? "Trợ lý tuyển sinh" : "Trợ lý ETALI"}
-              </b>
-              <small>Trực tuyến · phản hồi trong vài giây</small>
-            </div>
+      {open &&
+        createPortal(
+          <>
+            {/* Lớp phủ: chặn tương tác bên ngoài, chạm vào thì thu nhỏ */}
+            <div
+              className="widget-backdrop"
+              aria-hidden="true"
+              onClick={() => setOpen(false)}
+            />
 
-            {/* NÚT RESET HỘI THOẠI MỚI */}
-            <button
-              className="widget-min"
-              onClick={() => chat.newChat()}
-              title="Cuộc trò chuyện mới"
-            >
-              <RotateCcw size={16} />
-            </button>
+            <section className="widget" aria-label="Trợ lý ảo">
+              <header className="widget-head">
+                <span className="widget-avatar">
+                  <BotAvatar size={20} />
+                  <i className="online" />
+                </span>
+                <div>
+                  <b>
+                    {activeRole === "guest"
+                      ? "Trợ lý tuyển sinh"
+                      : "Trợ lý ETALI"}
+                  </b>
+                  <small>Trực tuyến · phản hồi trong vài giây</small>
+                </div>
 
-            <button
-              className="widget-min"
-              onClick={() => {
-                const v = !sound;
-                setSound(v);
-                setSoundOn(v);
-              }}
-            >
-              {sound ? <Volume2 size={16} /> : <VolumeX size={16} />}
-            </button>
-            <button className="widget-min" onClick={() => setOpen(false)}>
-              <Minus size={18} />
-            </button>
-          </header>
-
-          <div className="widget-body" ref={bodyRef}>
-            {chat.loadingSidebar ? (
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "center",
-                  padding: 20,
-                }}
-              >
-                <Loader2 className="spin" />
-              </div>
-            ) : (
-              displayMessages.map((m, index) => (
-                <MessageBubble
-                  key={m.id}
-                  msg={m}
-                  compact
-                  isLatest={index === displayMessages.length - 1}
-                  canEscalate={activeRole !== "guest"}
-                  onRate={chat.rate}
-                  onEscalate={chat.escalate}
-                  onSuggest={chat.send}
-                />
-              ))
-            )}
-            {chat.typing && <TypingIndicator compact />}
-          </div>
-
-          {showQuick && (
-            <div className="widget-quick">
-              {QUICK[activeRole].map((q) => (
-                <button key={q} onClick={() => chat.send(q)}>
-                  {q}
+                {/* NÚT RESET HỘI THOẠI MỚI */}
+                <button
+                  className="widget-min"
+                  onClick={() => chat.newChat()}
+                  title="Cuộc trò chuyện mới"
+                >
+                  <RotateCcw size={16} />
                 </button>
-              ))}
-            </div>
-          )}
 
-          <ChatInput
-            compact
-            disabled={chat.typing}
-            onSend={(t, f) => chat.send(t, f)}
-          />
-          {activeRole === "guest" && (
-            <div className="widget-note">
-              Hỏi điểm, lịch thi: vui lòng đăng nhập
-            </div>
-          )}
-        </section>
-      )}
+                <button
+                  className="widget-min"
+                  onClick={() => {
+                    const v = !sound;
+                    setSound(v);
+                    setSoundOn(v);
+                  }}
+                >
+                  {sound ? <Volume2 size={16} /> : <VolumeX size={16} />}
+                </button>
+                <button className="widget-min" onClick={() => setOpen(false)}>
+                  <Minus size={18} />
+                </button>
+              </header>
+
+              <div className="widget-body" ref={bodyRef}>
+                {chat.loadingSidebar ? (
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "center",
+                      padding: 20,
+                    }}
+                  >
+                    <Loader2 className="spin" />
+                  </div>
+                ) : (
+                  displayMessages.map((m, index) => (
+                    <MessageBubble
+                      key={m.id}
+                      msg={m}
+                      compact
+                      isLatest={index === displayMessages.length - 1}
+                      canEscalate={activeRole !== "guest"}
+                      onRate={chat.rate}
+                      onEscalate={chat.escalate}
+                      onSuggest={chat.send}
+                    />
+                  ))
+                )}
+                {chat.typing && <TypingIndicator compact />}
+              </div>
+
+              {showQuick && (
+                <div className="widget-quick">
+                  {QUICK[activeRole].map((q) => (
+                    <button key={q} onClick={() => chat.send(q)}>
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <ChatInput
+                compact
+                disabled={chat.typing || chat.loadingSidebar}
+                onSend={(t, f) => chat.send(t, f)}
+              />
+              {activeRole === "guest" && (
+                <div className="widget-note">
+                  Hỏi điểm, lịch thi: vui lòng đăng nhập
+                </div>
+              )}
+            </section>
+          </>,
+          document.body,
+        )}
 
       {!open && (
         <div className="widget-fab-wrap">

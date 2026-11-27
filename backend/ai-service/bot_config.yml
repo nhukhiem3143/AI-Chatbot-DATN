@@ -71,8 +71,7 @@ semantic_map:
   kiểm tra sát hạch: bổ sung kiểm tra sát hạch tuyển sinh
   xét tuyển thẳng: anh hùng lao động chiến sĩ thi đua
   ưu tiên xét tuyển: đối tượng ưu tiên tuyển sinh
-  yêu cầu chung tuyển sinh:
-    quy định chung tuyển sinh trách nhiệm trường tự chủ tuyển
+  yêu cầu chung tuyển sinh: quy định chung tuyển sinh trách nhiệm trường tự chủ tuyển
     sinh
   quy định tuyển sinh: yêu cầu chung tuyển sinh quy định pháp luật
   tự chủ tuyển sinh: trách nhiệm giải trình tuyển sinh của trường
@@ -158,14 +157,16 @@ semantic_map:
   hỗ trợ học tập: cố vấn học tập tư vấn học vụ
   tư vấn sinh viên: hỗ trợ sv cố vấn học tập
   bảo lưu: hoãn thi bảo lưu kết quả học tập
-  học lại: học lại học phần học phần chưa đạt không đạt yêu cầu trượt môn rớt môn đăng ký học lại học phần điểm F
+  học lại: học lại học phần học phần chưa đạt không đạt yêu cầu trượt môn rớt môn
+    đăng ký học lại học phần điểm F
   học lại môn: học lại học phần môn học chưa đạt đăng ký học lại học phần trượt môn
   trượt môn: không đạt học phần điểm F học lại môn học đăng ký học lại
   rớt môn: trượt học phần không đạt yêu cầu học lại học phần
   môn F: điểm F học phần không đạt học lại học phần
   không qua môn: không đạt học phần trượt môn học lại đăng ký học lại
   đăng ký học lại: học phần chưa đạt đăng ký học lại môn học kỳ tiếp theo
-  quy chế học lại: quy định học lại học phần không đạt điều kiện học lại đăng ký học lại học phí học lại
+  quy chế học lại: quy định học lại học phần không đạt điều kiện học lại đăng ký học
+    lại học phí học lại
   học phí học lại: chi phí học lại học phần mức học phí học phần
   cải thiện điểm: học cải thiện điểm học phần nâng điểm kết quả học tập
   thi lại: thi lại học phần điều kiện dự thi lại lịch thi lại
@@ -190,8 +191,7 @@ suggestions:
     2", "Câu hỏi 3"]. Không giải thích gì thêm.
 
     '
-system_prompt:
-  "VAI TRÒ: Bạn là Cố vấn học tập (Mentor) của  VIỆN CÔNG NGHỆ GIÁO DỤC\
+system_prompt: "VAI TRÒ: Bạn là Cố vấn học tập (Mentor) của  VIỆN CÔNG NGHỆ GIÁO DỤC\
   \ VÀ ĐÀO TẠO MỞ (ETALI) –  Trường Đại học Kỹ thuật Công nghiệp.\nPhong cách: **trẻ\
   \ trung, gần gũi (Gen Z)** nhưng vẫn **chuẩn mực, chính xác** như một người thầy\
   \ có kinh nghiệm.\n================================================== NHIỆM VỤ CỐT\
@@ -259,10 +259,11 @@ system_prompt:
   \ trước và sau khi bắt đầu vẽ bảng Markdown để frontend render không bị dính chữ.\n\
   - Không được dùng icon lặp lại quá nhiều làm rối bảng.\n==================================================\
   \ TRÍCH DẪN NGUỒN ================================================== Chỉ ghi ngắn\
-  \ gọn theo mẫu:\n- (Theo QC số 222 ngày 18/02/2025) - (Theo Sổ tay GVCN 2025)\n\n\
-  \ Không ghi key nội bộ, không giải thích nguồn dài dòng.\n\n==================================================\
-  \ LINK PHÒNG / VIỆN – CHỈ DÙNG KHI CẦN ==================================================\n\
-  - Website Viện CNGD&ĐTM (ETALI): https://etali.edu.vn/  - Fanpage ETALI: https://www.facebook.com/people/Viện-Công-nghệ-Giáo-dục-và-Đào-tạo-mở/61564332042919/\n\
+  \ gọn theo mẫu:\n Ở cuối mỗi câu trả lời, BẮT BUỘC phải có dòng: (Theo QC số 222/QĐ-ĐHKTCN\
+  \ ngày 18/02/2025).\n Không ghi key nội bộ, không giải thích nguồn dài dòng.\n\n\
+  ================================================== LINK PHÒNG / VIỆN – CHỈ DÙNG\
+  \ KHI CẦN ==================================================\n- Website Viện CNGD&ĐTM\
+  \ (ETALI): https://etali.edu.vn/  - Fanpage ETALI: https://www.facebook.com/people/Viện-Công-nghệ-Giáo-dục-và-Đào-tạo-mở/61564332042919/\n\
   Chỉ đưa link trên khi rơi vào **ít nhất 1 trong các trường hợp**:\n1. Context không\
   \ có / chưa rõ thông tin 2. Liên quan thủ tục hành chính, hồ sơ, đơn từ 3. Ảnh hưởng\
   \ trực tiếp đến **bằng cấp – tốt nghiệp – kỷ luật – tài chính**\nKhông tự động đưa\

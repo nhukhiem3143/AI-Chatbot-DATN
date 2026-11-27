@@ -228,6 +228,13 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       if ((!clean && fileArr.length === 0) || !userId) return;
 
       const activeConvId = activeRef.current;
+      // Danh sách hội thoại chưa tải xong thì chưa có chỗ để chứa tin nhắn
+      if (!activeConvId) {
+        warn("send: chưa có hội thoại, bỏ qua");
+        return;
+      }
+      // [FIX] id hiện tại của hội thoại, sẽ đổi từ c-xxx sang id thật
+      let convId = activeConvId;
       const isNewConv = activeConvId.startsWith("c-");
       const history = toHistory(
         convRef.current.find((c) => c.id === activeConvId)?.messages ?? [],
@@ -266,10 +273,12 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       playSound("send");
       setTyping(true);
 
-      const upsert = (textNow: string, extra: Partial<ChatMessage> = {}) =>
+      const upsert = (textNow: string, extra: Partial<ChatMessage> = {}) => {
+        // Chốt id ngay lúc gọi, vì React có thể chạy hàm cập nhật trễ hơn
+        const targetId = convId;
         setConversations((cs) =>
           cs.map((c) => {
-            if (c.id !== activeConvId) return c;
+            if (c.id !== targetId) return c;
             const exists = c.messages.some((m) => m.id === botId);
             return {
               ...c,
@@ -284,6 +293,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
             };
           }),
         );
+      };
 
       const renderChunk = () => {
         if (acc) upsert(acc);
@@ -328,16 +338,21 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
         if (newConvId && newConvId !== activeConvId) {
           log("send: đổi id hội thoại", activeConvId, "->", newConvId);
-          // [FIX] báo cho effect load tin nhắn bỏ qua lần đổi activeId này
-          skipLoadRef.current = newConvId;
           setConversations((cs) =>
             cs.map((c) =>
               c.id === activeConvId ? { ...c, id: newConvId } : c,
             ),
           );
-          setActiveId(newConvId);
-          localStorage.setItem(`chat_active_id_${userId}`, newConvId);
-          window.history.replaceState(null, "", `?conv=${newConvId}`);
+          convId = newConvId; // [FIX] các lần upsert sau phải dùng id mới
+
+          // Chỉ chuyển sang id mới nếu người dùng vẫn đang ở hội thoại này
+          if (activeRef.current === activeConvId) {
+            // báo cho effect load tin nhắn bỏ qua lần đổi activeId này
+            skipLoadRef.current = newConvId;
+            setActiveId(newConvId);
+            localStorage.setItem(`chat_active_id_${userId}`, newConvId);
+            window.history.replaceState(null, "", `?conv=${newConvId}`);
+          }
         }
 
         upsert(

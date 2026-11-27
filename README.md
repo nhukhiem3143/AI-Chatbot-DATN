@@ -6,257 +6,62 @@
 **Stack:** React + TypeScript + Vite · Node.js + Express · Python + FastAPI · MySQL · Redis · ChromaDB · DeepSeek
 
 ---
+
 ```bash
 docker compose build ai-service
 docker compose up -d --build ai-service frontend
 
 docker compose logs --tail=200 ai-service
 ```
-## 🌳 Cấu trúc thư mục
 
-```
-Chatbot_tnut/
-│
-├── 📂 frontend/                                  # React + Vite + TypeScript
-│   ├── 📂 public/
-│   ├── 📂 src/
-│   │   ├── 📂 assets/
-│   │   │   ├── 📂 icons/
-│   │   │   └── 📂 sounds/
-│   │   ├── 📂 components/
-│   │   │   ├── 📂 Layout/
-│   │   │   │   ├── 📄 Footer.tsx
-│   │   │   │   └── 📄 Header.tsx
-│   │   │   └── 📄 ProtectedRoute.tsx
-│   │   ├── 📂 context/
-│   │   │   └── 📄 AuthContext.tsx
-│   │   ├── 📂 hooks/
-│   │   │   ├── 📄 useAdmin.ts
-│   │   │   └── 📄 useChat.ts
-│   │   ├── 📂 pages/
-│   │   │   ├── 📂 admin/
-│   │   │   │   ├── 📄 AdminDashboard.tsx
-│   │   │   │   ├── 🎨 AdminPage.css
-│   │   │   │   ├── 📄 AdminPage.tsx
-│   │   │   │   ├── 🎨 QuanLyDiem.css
-│   │   │   │   └── 📄 QuanLyDiem.tsx
-│   │   │   ├── 📂 auth/
-│   │   │   │   ├── 📄 Login.tsx
-│   │   │   │   └── 📄 Register.tsx
-│   │   │   ├── 📂 bot/
-│   │   │   │   ├── 🎨 ChatPage.css
-│   │   │   │   ├── 📄 ChatPage.tsx
-│   │   │   │   └── 📄 FileUploader.tsx
-│   │   │   ├── 📂 home/
-│   │   │   │   ├── 🎨 HomePage.css
-│   │   │   │   └── 📄 HomePage.tsx
-│   │   │   ├── 📄 AboutPage.tsx
-│   │   │   └── 📄 ContactPage.tsx
-│   │   ├── 📂 services/
-│   │   │   ├── 📄 adminService.ts
-│   │   │   ├── 📄 apiClient.ts
-│   │   │   └── 📄 chatService.ts
-│   │   ├── 🎨 App.css
-│   │   ├── 📄 App.tsx
-│   │   ├── 🎨 index.css
-│   │   └── 📄 main.tsx
-│   ├── 🌐 index.html
-│   ├── 📄 eslint.config.js
-│   ├── ⚙️ package.json
-│   ├── ⚙️ package-lock.json
-│   ├── ⚙️ tsconfig.app.json
-│   ├── ⚙️ tsconfig.json
-│   ├── ⚙️ tsconfig.node.json
-│   ├── 📄 vite.config.ts
-│   └── 🐳 Dockerfile
-│
-├── 📂 backend/                                   # Node.js gateway (BFF)
-│   ├── 📂 src/
-│   │   ├── 📂 config/
-│   │   │   ├── 📄 env.js
-│   │   │   └── 📄 redis.js
-│   │   ├── 📂 routes/
-│   │   │   ├── 📄 auth.route.js
-│   │   │   ├── 📄 chat.route.js
-│   │   │   └── 📄 admin.route.js
-│   │   ├── 📂 controllers/
-│   │   │   ├── 📄 auth.controller.js
-│   │   │   └── 📄 chat.controller.js
-│   │   ├── 📂 middleware/
-│   │   │   ├── 📄 auth.middleware.js
-│   │   │   ├── 📄 rate-limit.middleware.js
-│   │   │   └── 📄 logger.middleware.js
-│   │   ├── 📂 services/
-│   │   │   ├── 📄 auth.service.js
-│   │   │   └── 📄 session.service.js
-│   │   ├── 📂 clients/
-│   │   │   └── 📄 ai.client.js
-│   │   ├── 📂 utils/
-│   │   │   └── 📄 logger.js
-│   │   └── 📄 app.js
-│   ├── 📂 tests/
-│   │   └── 📄 auth.test.js
-│   ├── 📄 server.js
-│   ├── ⚙️ package.json
-│   ├── ⚙️ package-lock.json
-│   ├── ⚙️ .env.example
-│   └── 🐳 Dockerfile
-│
-├── 📂 services/                                  # Python microservices
-│   │
-│   ├── 📂 ai-service/                            # Orchestrator (điều phối LLM + RAG + SQL)
-│   │   ├── 📂 app/
-│   │   │   ├── 📂 api/
-│   │   │   │       ├── 📄 chat.py
-│   │   │   │       ├── 📄 stream.py
-│   │   │   │       └── 📄 health.py
-│   │   │   ├── 📂 clients/
-│   │   │   │   ├── 📄 intent.client.py
-│   │   │   │   ├── 📄 rag.client.py
-│   │   │   │   ├── 📄 data.client.py
-│   │   │   │   └── 📄 llm.client.py
-│   │   │   ├── 📂 pipelines/
-│   │   │   │   ├── 📄 pipeline.py
-│   │   │   │   ├── 📄 single_hop.py
-│   │   │   │   ├── 📄 multi_hop.py
-│   │   │   │   └── 📄 synthesizer.py
-│   │   │   ├── 📂 schemas/
-│   │   │   │   ├── 📄 chat.py
-│   │   │   │   └── 📄 intent.py
-│   │   │   ├── 📂 core/
-│   │   │   │   ├── 📄 config.py
-│   │   │   │   ├── 📄 logging.py
-│   │   │   │   └── 📄 exceptions.py
-│   │   │   └── 📄 main.py
-│   │   ├── 📂 config/
-│   │   │   └── 📄 llm_prompts.json
-│   │   ├── 📂 tests/
-│   │   ├── ⚙️ requirements.txt
-│   │   └── 🐳 Dockerfile
-│   │
-│   ├── 📂 intent-service/                        # Classifier NLP
-│   │   ├── 📂 app/
-│   │   │   ├── 📂 api/
-│   │   │   │   └── 📄 predict.py
-│   │   │   ├── 📂 classifier/
-│   │   │   │   ├── 📄 classifier.py
-│   │   │   │   └── 📄 preprocess.py
-│   │   │   ├── 📂 core/
-│   │   │   │   └── 📄 config.py
-│   │   │   └── 📄 main.py
-│   │   ├── 📂 models/
-│   │   │   └── 📦 intent_classifier.pkl
-│   │   ├── 📂 config/
-│   │   │   ├── 📄 intents.json
-│   │   │   ├── 📄 settings.json
-│   │   │   ├── 📄 responses.json
-│   │   │   └── 📄 abbreviations.json
-│   │   ├── 📂 dataset/
-│   │   │   ├── 📂 train/
-│   │   │   ├── 📂 valid/
-│   │   │   └── 📂 test/
-│   │   ├── 📂 training/
-│   │   │   ├── 📄 train.py
-│   │   │   └── 📄 evaluate.py
-│   │   ├── 📂 reports/
-│   │   ├── ⚙️ requirements.txt
-│   │   └── 🐳 Dockerfile
-│   │
-│   ├── 📂 rag-service/                           # ChromaDB + bge-Embedding
-│   │   ├── 📂 app/
-│   │   │   ├── 📂 api/
-│   │   │   │       ├── 📄 search.py
-│   │   │   │       ├── 📄 ingest.py
-│   │   │   │       └── 📄 health.py
-│   │   │   ├── 📂 core/
-│   │   │   │   ├── 📄 config.py
-│   │   │   │   └── 📄 logging.py
-│   │   │   ├── 📄 embedder.py
-│   │   │   ├── 📄 retriever.py
-│   │   │   ├── 📄 ingest.py
-│   │   │   ├── 📄 chunker.py
-│   │   │   └── 📄 main.py
-│   │   ├── 📂 data/
-│   │   │   └── 📂 chroma/
-│   │   │       └── 🗄️ chroma.sqlite3
-│   │   ├── ⚙️ requirements.txt
-│   │   └── 🐳 Dockerfile
-│   │
-│   └── 📂 data-service/                          # API dữ liệu sinh viên (MySQL)
-│       ├── 📂 app/
-│       │   ├── 📂 api/
-│       │   │   └── 📂 v1/
-│       │   │       ├── 📄 student.py
-│       │   │       ├── 📄 full.py
-│       │   │       ├── 📄 admin.py
-│       │   │       └── 📄 health.py
-│       │   ├── 📂 db/
-│       │   │   ├── 📄 session.py
-│       │   │   ├── 📂 models/
-│       │   │   │   ├── 📄 sinh_vien.py
-│       │   │   │   ├── 📄 diem.py
-│       │   │   │   ├── 📄 mon_hoc.py
-│       │   │   │   ├── 📄 lich_thi.py
-│       │   │   │   ├── 📄 hoc_phi.py
-│       │   │   │   ├── 📄 tin_chi.py
-│       │   │   │   └── 📄 canh_bao.py
-│       │   │   └── 📂 repositories/
-│       │   │       ├── 📄 diem_repo.py
-│       │   │       ├── 📄 gpa_repo.py
-│       │   │       ├── 📄 lich_thi_repo.py
-│       │   │       ├── 📄 hoc_phi_repo.py
-│       │   │       ├── 📄 tin_chi_repo.py
-│       │   │       └── 📄 full_repo.py
-│       │   ├── 📂 services/
-│       │   │   ├── 📄 diem_service.py
-│       │   │   ├── 📄 gpa_service.py
-│       │   │   ├── 📄 full_service.py
-│       │   │   └── 📄 cache_service.py
-│       │   ├── 📂 schemas/
-│       │   │   ├── 📄 diem.py
-│       │   │   ├── 📄 gpa.py
-│       │   │   ├── 📄 lich_thi.py
-│       │   │   ├── 📄 full.py
-│       │   │   └── 📄 common.py
-│       │   ├── 📂 core/
-│       │   │   ├── 📄 config.py
-│       │   │   ├── 📄 security.py
-│       │   │   ├── 📄 logging.py
-│       │   │   └── 📄 exceptions.py
-│       │   └── 📄 main.py
-│       ├── 📂 alembic/
-│       │   ├── 📂 versions/
-│       │   └── 📄 env.py
-│       ├── 📂 tests/
-│       │   ├── 📂 unit/
-│       │   └── 📂 integration/
-│       ├── ⚙️ alembic.ini
-│       ├── ⚙️ requirements.txt
-│       └── 🐳 Dockerfile
-│
-├── 📂 database/                                  # MySQL
-├── 📂 infra/                                     # Cấu hình hạ tầng
-│   ├── 📂 nginx/
-│   │   ├── ⚙️ nginx.conf
-│   │   └── 📂 conf.d/
-│   │       ├── ⚙️ web.conf
-│   │       ├── ⚙️ api.conf
-│   │       └── ⚙️ streaming.conf
-│   └── 📂 redis/
-│       └── ⚙️ redis.conf
-├── 📂 logs/                                      # Logs (gitignore)
-│
-├── 🐳 docker-compose.yml
-├── 🐳 docker-compose.dev.yml
-├── 🐳 docker-compose.prod.yml
-├── ⚙️ .env.example
-├── 🚫 .gitignore
-├── 🚫 .dockerignore
-├── ⚙️ Makefile
-└── 📖 README.md
-```
+## Sơ đồ
 
----
+graph TD
+%% Định nghĩa màu sắc
+classDef client fill:#e1bee7,stroke:#8e24aa,stroke-width:2px;
+classDef gateway fill:#bbdefb,stroke:#1976d2,stroke-width:2px;
+classDef aiservice fill:#fff9c4,stroke:#fbc02d,stroke-width:2px;
+classDef microservice fill:#c8e6c9,stroke:#388e3c,stroke-width:2px;
+classDef database fill:#e0e0e0,stroke:#616161,stroke-width:2px;
+classDef llm fill:#ffcdd2,stroke:#d32f2f,stroke-width:2px;
+
+    %% 1. Presentation Layer
+    SV["👨‍🎓 Sinh viên<br/>Đặt câu hỏi"]:::client
+    FE["🖥️ Frontend (ReactJS + TypeScript)<br/>- Chat UI / Admin<br/>- Gửi request HTTP/SSE"]:::client
+    SV --> FE
+
+    %% 2. Gateway Layer
+    NG["🌐 Nginx (Reverse Proxy)"]:::gateway
+    BE["⚙️ Backend (Node.js + Express)<br/>- Auth (JWT)<br/>- SSE Streaming<br/>- Rate Limit"]:::gateway
+    FE -->|HTTP/SSE| NG
+    NG --> BE
+
+    %% 3. Orchestration Layer
+    AI["🧠 AI Service (Python + FastAPI)<br/>(Orchestrator)<br/>- Nhận câu hỏi, phân tích route<br/>- Tổng hợp ngữ cảnh, gọi LLM"]:::aiservice
+    BE -->|Forward JWT| AI
+
+    %% 4. Microservices Layer
+    INTENT["🔍 Intent Service (Python)<br/>Custom Classifier (TF-IDF + LR/SVM)<br/>- Phân loại Intent"]:::microservice
+    RAG["📚 RAG Service (Python)<br/>- Embedding (bge)<br/>- Retrieval từ ChromaDB"]:::microservice
+    DATA["🗄️ Data Service (Python)<br/>- API truy vấn dữ liệu sinh viên<br/>- Xử lý logic SQL"]:::microservice
+
+    AI -->|1. Classify Intent| INTENT
+    AI -->|2. Lấy dữ liệu cá nhân| DATA
+    AI -->|3. Tìm kiếm quy chế| RAG
+
+    %% 5. Storage Layer
+    REDIS[("⚡ Redis<br/>(Session + Cache)")]:::database
+    MYSQL[("🛢️ MySQL (Relational DB)<br/>- Điểm, GPA, Học phí, Lịch thi")]:::database
+    CHROMA[("🔵 ChromaDB (Vector DB)<br/>- Lưu Embedding tài liệu quy chế")]:::database
+
+    BE -.->|Lưu Session| REDIS
+    DATA -->|Query/Read-only| MYSQL
+    DATA -.->|Cache dữ liệu| REDIS
+    RAG -->|Search Vector| CHROMA
+
+    %% 6. External LLM
+    LLM["🤖 DeepSeek LLM API<br/>Sinh câu trả lời tự nhiên"]:::llm
+    AI -->|Gửi Context + Prompt| LLM
 
 ## 📖 Bảng chú thích
 
