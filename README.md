@@ -17,13 +17,13 @@ docker compose logs --tail=200 ai-service
 ## Sơ đồ
 
 graph TD
-%% Định nghĩa màu sắc
-classDef client fill:#e1bee7,stroke:#8e24aa,stroke-width:2px;
-classDef gateway fill:#bbdefb,stroke:#1976d2,stroke-width:2px;
-classDef aiservice fill:#fff9c4,stroke:#fbc02d,stroke-width:2px;
-classDef microservice fill:#c8e6c9,stroke:#388e3c,stroke-width:2px;
-classDef database fill:#e0e0e0,stroke:#616161,stroke-width:2px;
-classDef llm fill:#ffcdd2,stroke:#d32f2f,stroke-width:2px;
+    %% Định nghĩa màu sắc
+    classDef client fill:#e1bee7,stroke:#8e24aa,stroke-width:2px;
+    classDef gateway fill:#bbdefb,stroke:#1976d2,stroke-width:2px;
+    classDef aiservice fill:#fff9c4,stroke:#fbc02d,stroke-width:2px;
+    classDef microservice fill:#c8e6c9,stroke:#388e3c,stroke-width:2px;
+    classDef database fill:#e0e0e0,stroke:#616161,stroke-width:2px;
+    classDef llm fill:#ffcdd2,stroke:#d32f2f,stroke-width:2px;
 
     %% 1. Presentation Layer
     SV["👨‍🎓 Sinh viên<br/>Đặt câu hỏi"]:::client
