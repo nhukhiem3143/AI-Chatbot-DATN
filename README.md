@@ -15,7 +15,7 @@ docker compose logs --tail=200 ai-service
 ```
 
 ## Sơ đồ
-
+```mermaid
 graph TD
     %% Định nghĩa màu sắc
     classDef client fill:#e1bee7,stroke:#8e24aa,stroke-width:2px;
@@ -62,7 +62,7 @@ graph TD
     %% 6. External LLM
     LLM["🤖 DeepSeek LLM API<br/>Sinh câu trả lời tự nhiên"]:::llm
     AI -->|Gửi Context + Prompt| LLM
-
+```
 ## 📖 Bảng chú thích
 
 ### 🔤 Ký hiệu
