@@ -25,7 +25,20 @@ export default defineConfig(({ mode }) => {
           target: env.VITE_DATA_PROXY_TARGET || "http://192.168.100.50:3000",
           changeOrigin: true,
         },
-        // Các API còn lại chuyển tới ai-service khi chạy `npm run dev`
+        // THÊM CÁC RULE NÀY ĐỂ TRỎ VỀ NODE.JS
+        "/api/admin": {
+          target: env.VITE_DATA_PROXY_TARGET || "http://192.168.100.50:3000",
+          changeOrigin: true,
+        },
+        "/api/auth": {
+          target: env.VITE_DATA_PROXY_TARGET || "http://192.168.100.50:3000",
+          changeOrigin: true,
+        },
+        "/api/advisor": {
+          target: env.VITE_DATA_PROXY_TARGET || "http://192.168.100.50:3000",
+          changeOrigin: true,
+        },
+        // Các API còn lại (chỉ dùng cho AI) mới chuyển tới ai-service
         "/api": {
           target: env.VITE_PROXY_TARGET || "http://localhost:8000",
           changeOrigin: true,

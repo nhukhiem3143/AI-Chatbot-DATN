@@ -10,6 +10,7 @@ const upload = multer({ storage: multer.memoryStorage() });
 const AI_SERVICE_URL = process.env.AI_SERVICE_URL || 'http://ai-service:8000';
 
 router.use(requireAuth); // Bắt buộc đăng nhập với quyền Admin
+console.log("✅ [Admin Router] Đã load file admin.js và áp dụng requireAuth");
 const pool = getPool(); // Gọi hàm để lấy pool kết nối
 // ==========================================
 // 1. QUẢN LÝ TÀI LIỆU RAG
@@ -17,53 +18,53 @@ const pool = getPool(); // Gọi hàm để lấy pool kết nối
 
 // GET /api/admin/documents
 router.get('/documents', async (req, res) => {
-    try {
-        const response = await axios.get(`${AI_SERVICE_URL}/api/admin/documents`);
-        res.json(response.data);
-    } catch (error) {
-        console.error("Lỗi lấy DS tài liệu:", error.message);
-        res.status(500).json({ success: false, message: 'Không thể lấy danh sách từ AI Service' });
-    }
+  try {
+    const response = await axios.get(`${AI_SERVICE_URL}/api/admin/documents`);
+    res.json(response.data);
+  } catch (error) {
+    console.error("Lỗi lấy DS tài liệu:", error.message);
+    res.status(500).json({ success: false, message: 'Không thể lấy danh sách từ AI Service' });
+  }
 });
 
 // POST /api/admin/documents (Upload file)
 router.post('/documents', upload.single('file'), async (req, res) => {
-    try {
-        if (!req.file) return res.status(400).json({ success: false, message: 'Không tìm thấy file' });
+  try {
+    if (!req.file) return res.status(400).json({ success: false, message: 'Không tìm thấy file' });
 
-        const formData = new FormData();
-        formData.append('file', req.file.buffer, req.file.originalname);
-        formData.append('category', req.body.category || 'Khác');
+    const formData = new FormData();
+    formData.append('file', req.file.buffer, req.file.originalname);
+    formData.append('category', req.body.category || 'Khác');
 
-        const response = await axios.post(`${AI_SERVICE_URL}/api/admin/documents`, formData, {
-            headers: { ...formData.getHeaders() },
-            maxBodyLength: Infinity,
-        });
-        res.json(response.data);
-    } catch (error) {
-        console.error("Lỗi upload tài liệu:", error.response?.data || error.message);
-        res.status(500).json(error.response?.data || { success: false, message: 'Lỗi upload' });
-    }
+    const response = await axios.post(`${AI_SERVICE_URL}/api/admin/documents`, formData, {
+      headers: { ...formData.getHeaders() },
+      maxBodyLength: Infinity,
+    });
+    res.json(response.data);
+  } catch (error) {
+    console.error("Lỗi upload tài liệu:", error.response?.data || error.message);
+    res.status(500).json(error.response?.data || { success: false, message: 'Lỗi upload' });
+  }
 });
 
 // DELETE /api/admin/documents/:id
 router.delete('/documents/:id', async (req, res) => {
-    try {
-        const response = await axios.delete(`${AI_SERVICE_URL}/api/admin/documents/${encodeURIComponent(req.params.id)}`);
-        res.json(response.data);
-    } catch (error) {
-        res.status(500).json(error.response?.data || { success: false, message: 'Lỗi xóa tài liệu' });
-    }
+  try {
+    const response = await axios.delete(`${AI_SERVICE_URL}/api/admin/documents/${encodeURIComponent(req.params.id)}`);
+    res.json(response.data);
+  } catch (error) {
+    res.status(500).json(error.response?.data || { success: false, message: 'Lỗi xóa tài liệu' });
+  }
 });
 
 // POST /api/admin/documents/:id/reindex
 router.post('/documents/:id/reindex', async (req, res) => {
-    try {
-        const response = await axios.post(`${AI_SERVICE_URL}/api/admin/documents/${encodeURIComponent(req.params.id)}/reindex`);
-        res.json(response.data);
-    } catch (error) {
-        res.status(500).json(error.response?.data || { success: false, message: 'Lỗi reindex' });
-    }
+  try {
+    const response = await axios.post(`${AI_SERVICE_URL}/api/admin/documents/${encodeURIComponent(req.params.id)}/reindex`);
+    res.json(response.data);
+  } catch (error) {
+    res.status(500).json(error.response?.data || { success: false, message: 'Lỗi reindex' });
+  }
 });
 
 // ==========================================
@@ -72,24 +73,24 @@ router.post('/documents/:id/reindex', async (req, res) => {
 
 // GET /api/admin/bot/config
 router.get('/bot/config', async (req, res) => {
-    try {
-        const response = await axios.get(`${AI_SERVICE_URL}/api/admin/bot/config`);
-        res.json(response.data);
-    } catch (error) {
-        console.error("Lỗi lấy cấu hình Bot:", error.message);
-        res.status(500).json({ error: 'Lỗi lấy cấu hình Bot' });
-    }
+  try {
+    const response = await axios.get(`${AI_SERVICE_URL}/api/admin/bot/config`);
+    res.json(response.data);
+  } catch (error) {
+    console.error("Lỗi lấy cấu hình Bot:", error.message);
+    res.status(500).json({ error: 'Lỗi lấy cấu hình Bot' });
+  }
 });
 
 // POST /api/admin/bot/config
 router.post('/bot/config', async (req, res) => {
-    try {
-        const response = await axios.post(`${AI_SERVICE_URL}/api/admin/bot/config`, req.body);
-        res.json(response.data);
-    } catch (error) {
-        console.error("Lỗi cập nhật cấu hình Bot:", error.message);
-        res.status(500).json({ error: 'Lỗi cập nhật cấu hình Bot' });
-    }
+  try {
+    const response = await axios.post(`${AI_SERVICE_URL}/api/admin/bot/config`, req.body);
+    res.json(response.data);
+  } catch (error) {
+    console.error("Lỗi cập nhật cấu hình Bot:", error.message);
+    res.status(500).json({ error: 'Lỗi cập nhật cấu hình Bot' });
+  }
 });
 
 // ==========================================
@@ -133,7 +134,7 @@ router.put('/users/:id/status', async (req, res) => {
   try {
     const { id } = req.params;
     const { is_active } = req.body; // Đổi thành is_active
-    
+
     const pool = await getPool();
     await pool.query(`UPDATE admin_users SET is_active = ? WHERE id = ?`, [is_active, id]);
     res.json({ success: true, message: "Cập nhật thành công" });
@@ -275,6 +276,47 @@ router.get('/dashboard', async (req, res) => {
   } catch (error) {
     console.error('Lỗi dashboard:', error);
     res.status(500).json({ message: 'Lỗi Server: ' + error.message });
+  }
+});
+
+// ==========================================
+// 5. API LẤY DANH SÁCH FEEDBACK (DISLIKE)
+// ==========================================
+router.get('/feedbacks', async (req, res) => {
+  console.log("🎯 [Admin Router] Đã đi vào route /feedbacks thành công!");
+  try {
+    const pool = await getPool();
+
+    // Query lấy các đánh giá dislike (-1)
+    // Kèm theo câu trả lời của bot và câu hỏi của user ngay trước đó
+    const [rows] = await pool.query(`
+      SELECT 
+        f.id AS feedback_id,
+        f.rating,
+        m.message_id,
+        m.message AS bot_answer,
+        m.created_at AS answer_time,
+        c.conversation_id,
+        (
+          SELECT message 
+          FROM chat_messages 
+          WHERE conversation_id = c.conversation_id 
+            AND role = 'user' 
+            AND created_at <= m.created_at
+          ORDER BY created_at DESC LIMIT 1
+        ) AS user_question
+      FROM chat_feedbacks f
+      JOIN chat_messages m ON m.message_id = f.message_id
+      JOIN chat_conversations c ON c.conversation_id = m.conversation_id
+      WHERE f.rating = -1
+      ORDER BY m.created_at DESC
+      LIMIT 100
+    `);
+
+    res.json(rows);
+  } catch (error) {
+    console.error("Lỗi lấy danh sách feedback:", error);
+    res.status(500).json({ message: "Lỗi Server: " + error.message });
   }
 });
 

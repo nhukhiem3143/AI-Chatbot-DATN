@@ -14,6 +14,7 @@ import {
   ScrollText,
   Settings,
   TerminalSquare,
+   ThumbsDown,
   TrendingUp,
   UserCog,
   UserRound,
@@ -125,6 +126,7 @@ export const menus: Record<UserRole, MenuGroup[]> = {
         },
         { to: "/admin/test-rag", label: "Kiểm thử RAG", icon: FileSearch },
         { to: "/admin/test-sql", label: "Kiểm thử SQL", icon: TerminalSquare },
+        { to: "/admin/feedbacks", label: "Feedback", icon: ThumbsDown },
         {
           to: "/admin/evaluate",
           label: "Đánh giá Chatbot",

@@ -13,7 +13,7 @@ const PORT = process.env.PORT || 3000;
 
 // Middleware
 app.use(cors());
-app.options('*', cors()); 
+app.options('*', cors());
 app.use(express.json());
 // Tăng limit để nhận file upload (nếu cần)
 app.use(express.json({ limit: '50mb' }));
@@ -21,7 +21,7 @@ app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
 // Logging middleware
 app.use((req, res, next) => {
-    console.log(`${new Date().toISOString()} - ${req.method} ${req.path}`);
+    console.log(`[${new Date().toISOString()}] REQ: ${req.method} | Base URL: ${req.baseUrl} | Path: ${req.path} | Original URL: ${req.originalUrl}`);
     next();
 });
 
@@ -49,7 +49,7 @@ const chatbotRoutes = require('./src/routes/chatbot');
 const authRoutes = require('./src/routes/auth');
 const advisorRoutes = require('./src/routes/advisor');
 const adminRoutes = require('./src/routes/admin'); // <-- THÊM DÒNG NÀY
-const contactRoutes = require('./src/routes/contact'); 
+const contactRoutes = require('./src/routes/contact');
 const advisorChatRoutes = require('./src/routes/advisorChat'); // feedback, escalate, advisor/tickets
 // ==========================================
 // MOUNT ROUTES VÀO APP

@@ -7,6 +7,7 @@ import type {
   StudentGrade,
   Ticket,
   BotConfigData,
+  FeedbackItem,
   RagTestResponse,
   SqlTestResponse,
 } from "../types";
@@ -121,8 +122,10 @@ export interface AiStats {
 export const adminService = {
   /* ---------- Dashboard ---------- */
   getDashboard: () => apiClient.get<DashboardData>("/admin/dashboard"),
+  getBadFeedbacks: () => apiClient.get<FeedbackItem[]>('/admin/feedbacks'),
   getAiStats: (days: number) =>
     aiApiClient.get<AiStats>(`/api/admin/stats?days=${days}`),
+  /* ---------- Feedback ---------- */
 
   /* ---------- Tài liệu RAG ---------- */
   listDocs: () => apiClient.get<DocItem[]>("/admin/documents"),

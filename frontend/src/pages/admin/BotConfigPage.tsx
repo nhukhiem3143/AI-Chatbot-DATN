@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Brain, RefreshCw, Save, SlidersHorizontal, MessageSquare, Sparkles, Plus, Trash2, AlertCircle } from 'lucide-react'
+// import { Brain, RefreshCw, Save, SlidersHorizontal, MessageSquare, Sparkles, Plus, Trash2, AlertCircle } from 'lucide-react'
+import { RefreshCw, Save, SlidersHorizontal, MessageSquare, Sparkles, Plus, Trash2, AlertCircle } from 'lucide-react'
 import { adminService } from '../../services/adminService'
 import type { BotConfigData } from '../../types'
 import './BotConfigPage.css'
@@ -12,7 +13,7 @@ export default function BotConfigPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
-  const [activeTab, setActiveTab] = useState<Tab>('prompt')
+  const [activeTab, setActiveTab] = useState<Tab>('settings')
   const [searchSemantic, setSearchSemantic] = useState('')
 
   const fetchConfig = async () => {
@@ -82,19 +83,19 @@ export default function BotConfigPage() {
 
   const renderTabContent = () => {
     switch (activeTab) {
-      case 'prompt':
-        return (
-          <div className="card" style={{ padding: 20, height: '100%', display: 'flex', flexDirection: 'column' }}>
-            <h3 className="tab-title"><Brain size={18} /> System Prompt (bot_config.yml)</h3>
-            <p className="tab-desc">Dữ liệu đọc trực tiếp từ file YAML ở Backend.</p>
-            <textarea
-              className="form-control flex-1 font-mono"
-              style={{ minHeight: '500px' }}
-              value={config.system_prompt}
-              onChange={(e) => updateConfig('system_prompt', e.target.value)}
-            />
-          </div>
-        )
+      // case 'prompt':
+      //   return (
+      //     <div className="card" style={{ padding: 20, height: '100%', display: 'flex', flexDirection: 'column' }}>
+      //       <h3 className="tab-title"><Brain size={18} /> System Prompt (bot_config.yml)</h3>
+      //       <p className="tab-desc">Dữ liệu đọc trực tiếp từ file YAML ở Backend.</p>
+      //       <textarea
+      //         className="form-control flex-1 font-mono"
+      //         style={{ minHeight: '500px' }}
+      //         value={config.system_prompt}
+      //         onChange={(e) => updateConfig('system_prompt', e.target.value)}
+      //       />
+      //     </div>
+      //   )
 
       case 'settings':
         return (
@@ -240,7 +241,7 @@ export default function BotConfigPage() {
 
       <div className="tabs-container">
         <div className="tabs-nav">
-          <button className={activeTab === 'prompt' ? 'active' : ''} onClick={() => setActiveTab('prompt')}>System Prompt</button>
+          {/* <button className={activeTab === 'prompt' ? 'active' : ''} onClick={() => setActiveTab('prompt')}>System Prompt</button> */}
           <button className={activeTab === 'settings' ? 'active' : ''} onClick={() => setActiveTab('settings')}>Ngưỡng (Settings)</button>
           <button className={activeTab === 'semantic' ? 'active' : ''} onClick={() => setActiveTab('semantic')}>Bản đồ ngữ nghĩa</button>
           <button className={activeTab === 'responses' ? 'active' : ''} onClick={() => setActiveTab('responses')}>Kịch bản (Responses)</button>

@@ -6,6 +6,7 @@ import type {
   DocCategory,
   DocItem,
   StudentGrade,
+  FeedbackItem,
   Ticket,
 } from "../types";
 
@@ -164,4 +165,20 @@ export function useTickets() {
   }, []);
 
   return { tickets, loading, patch };
+}
+export function useFeedbacks() {
+  const [feedbacks, setFeedbacks] = useState<FeedbackItem[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    let alive = true
+    adminService.getBadFeedbacks().then((d) => {
+      if (!alive) return
+      setFeedbacks(d)
+      setLoading(false)
+    })
+    return () => { alive = false }
+  }, [])
+
+  return { feedbacks, loading }
 }

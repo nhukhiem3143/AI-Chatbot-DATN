@@ -120,6 +120,17 @@ export interface DashboardData {
   helpfulRate: number;
 }
 
+/* ---------- Feedback ---------- */
+export interface FeedbackItem {
+  feedback_id: number
+  rating: number
+  message_id: string
+  bot_answer: string
+  answer_time: string
+  conversation_id: string
+  user_question: string | null
+}
+
 /* ---------- Cố vấn ---------- */
 export type TicketStatus = "new" | "doing" | "done";
 

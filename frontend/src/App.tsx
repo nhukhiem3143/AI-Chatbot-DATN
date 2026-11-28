@@ -29,6 +29,7 @@ import EvaluatePage from "./pages/admin/EvaluatePage";
 import AdminStudentsPage from "./pages/admin/AdminStudentsPage";
 import AdminUsersPage from "./pages/admin/AdminUsersPage";
 import AdminLogsPage from "./pages/admin/AdminLogsPage";
+import AdminFeedbackPage from './pages/admin/AdminFeedbackPage'
 import "./App.css";
 
 export default function App() {
@@ -78,6 +79,7 @@ export default function App() {
             <Route path="test-bot" element={<ChatPage testMode />} />
             <Route path="/admin/test-rag" element={<TestRagPage />} />
             <Route path="test-sql" element={<TestSqlPage />} />
+            <Route path="/admin/feedbacks" element={<AdminFeedbackPage />} />
             <Route path="evaluate" element={<EvaluatePage />} />
             <Route path="students" element={<AdminStudentsPage />} />
             <Route path="users" element={<AdminUsersPage />} />
