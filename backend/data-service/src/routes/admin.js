@@ -113,6 +113,90 @@ router.get('/students', async (req, res) => {
 });
 
 // ==========================================
+// 1.5. API QUẢN LÝ ĐIỂM SINH VIÊN
+// ==========================================
+const GRADE_SELECT = `
+  SELECT 
+    CONCAT(kq.ma_sv, '|', kq.ma_lop_hp, '|', kq.lan_hoc) AS id,
+    kq.ma_sv, kq.ma_lop_hp, kq.lan_hoc,
+    lhp.ma_mon, mh.ten_mon, mh.so_tin_chi,
+    mh.ty_le_diem_thanh_phan, mh.ty_le_diem_thi,
+    kq.hoc_ky, kq.nam_hoc,
+    kq.diem_thanh_phan, kq.diem_thi, kq.diem_cuoi,
+    kq.diem_chu, kq.diem_so, kq.trang_thai
+  FROM ket_qua_hoc_tap kq
+  JOIN lop_hoc_phan lhp ON kq.ma_lop_hp = lhp.ma_lop_hp
+  JOIN mon_hoc mh ON lhp.ma_mon = mh.ma_mon
+`;
+
+// GET /api/admin/grades?ma_sv=...
+router.get('/grades', async (req, res) => {
+  try {
+    const { ma_sv } = req.query;
+    const pool = await getPool();
+
+    let sql = GRADE_SELECT;
+    const params = [];
+    if (ma_sv) {
+      sql += ` WHERE kq.ma_sv = ?`;
+      params.push(ma_sv);
+    }
+    sql += ` ORDER BY kq.nam_hoc DESC, kq.hoc_ky DESC, lhp.ma_mon ASC`;
+
+    const [rows] = await pool.query(sql, params);
+    res.json(rows);
+  } catch (error) {
+    console.error('Lỗi lấy danh sách điểm:', error);
+    res.status(500).json({ message: 'Lỗi Server: ' + error.message });
+  }
+});
+
+// PUT /api/admin/grades
+router.put('/grades', async (req, res) => {
+  try {
+    const { ma_sv, ma_lop_hp, lan_hoc, diem_thanh_phan = null, diem_thi = null } = req.body;
+
+    if (!ma_sv || !ma_lop_hp || lan_hoc === undefined) {
+      return res.status(400).json({ message: 'Thiếu thông tin định danh bản ghi điểm' });
+    }
+
+    const isValid = (v) => v === null || (typeof v === 'number' && v >= 0 && v <= 10);
+    if (!isValid(diem_thanh_phan) || !isValid(diem_thi) ||
+      (diem_thanh_phan === null && diem_thi === null)) {
+      return res.status(400).json({ message: 'Điểm phải là số trong khoảng 0 – 10' });
+    }
+
+    const pool = await getPool();
+    const key = [ma_sv, ma_lop_hp, lan_hoc];
+
+    // COALESCE: không gửi điểm nào thì giữ nguyên điểm đó
+    const [result] = await pool.query(
+      `UPDATE ket_qua_hoc_tap
+       SET diem_thanh_phan = COALESCE(?, diem_thanh_phan),
+           diem_thi = COALESCE(?, diem_thi),
+           ngay_cap_nhat = NOW()
+       WHERE ma_sv = ? AND ma_lop_hp = ? AND lan_hoc = ?`,
+      [diem_thanh_phan, diem_thi, ...key]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ message: 'Không tìm thấy bản ghi điểm để cập nhật' });
+    }
+
+    // Đọc lại để lấy điểm tổng do trigger tính
+    const [rows] = await pool.query(
+      `${GRADE_SELECT} WHERE kq.ma_sv = ? AND kq.ma_lop_hp = ? AND kq.lan_hoc = ?`,
+      key
+    );
+
+    res.json({ success: true, message: 'Cập nhật điểm thành công', grade: rows[0] });
+  } catch (error) {
+    console.error('Lỗi cập nhật điểm:', error);
+    res.status(500).json({ message: 'Lỗi Server: ' + error.message });
+  }
+});
+
+// ==========================================
 // 2. API QUẢN LÝ NGƯỜI DÙNG
 // ==========================================
 router.get('/users', async (req, res) => {

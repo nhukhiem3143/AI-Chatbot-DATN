@@ -210,11 +210,22 @@ export const adminService = {
   listLogs: () => apiClient.get<any[]>("/admin/logs"),
 
   /* ---------- Điểm ---------- */
-  listGrades: () => apiClient.get<StudentGrade[]>("/admin/grades"),
+listGrades: (ma_sv?: string) =>
+  apiClient.get<StudentGrade[]>(
+    `/admin/grades${ma_sv ? `?ma_sv=${encodeURIComponent(ma_sv)}` : ""}`,
+  ),
 
-  updateGrade: (id: string, score: number) =>
-    apiClient.put<void>(`/admin/grades/${id}`, { score }),
-
+  updateGrade: (data: {
+    ma_sv: string;
+    ma_lop_hp: string;
+    lan_hoc: number;
+    diem_thanh_phan: number | null;
+    diem_thi: number | null;
+  }) =>
+    apiClient.put<{ success: boolean; message: string; grade: StudentGrade }>(
+      "/admin/grades",
+      data,
+    ),
   /* ---------- Cố vấn ---------- */
   listTickets: () => apiClient.get<Ticket[]>("/advisor/tickets"),
 

@@ -140,3 +140,33 @@
     transition: none;
   }
 }
+/* ---------- Chọn học kỳ ---------- */
+.sp-progress .sp-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sp-progress .sp-term {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #475569;
+}
+.sp-progress .sp-term select {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #fff;
+  color: #0f172a;
+  font: inherit;
+  cursor: pointer;
+}
+.sp-progress .sp-term select:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}

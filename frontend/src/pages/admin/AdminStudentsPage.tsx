@@ -1,13 +1,44 @@
 import { useState, useEffect } from "react";
-import { Search, Loader2 } from "lucide-react";
+import { Search, Loader2, X, Save, NotebookPen } from "lucide-react";
 import { adminService } from "../../services/adminService";
+import type { StudentGrade } from "../../types";
 import "./AdminPage.css";
+
+type Field = "diem_thanh_phan" | "diem_thi";
+type Edit = Partial<Record<Field, string>>;
+
+/** MySQL DECIMAL thường được trả về dạng chuỗi ("7.50") nên cần chuyển về số */
+const toText = (v: number | string | null | undefined) =>
+  v === null || v === undefined || v === "" ? "" : String(Number(v));
+
+/** Tạm tính điểm tổng, làm tròn 2 chữ số giống trigger trong database */
+const previewTotal = (g: StudentGrade, tp: string, thi: string) => {
+  if (tp === "" || thi === "") return null;
+  const sum =
+    Math.round(Number(tp) * 100) * Number(g.ty_le_diem_thanh_phan) +
+    Math.round(Number(thi) * 100) * Number(g.ty_le_diem_thi);
+  return Math.round(sum / 100) / 100;
+};
+
+const isValidScore = (v: string) => {
+  const n = Number(v);
+  return Number.isFinite(n) && n >= 0 && n <= 10;
+};
 
 export default function AdminStudentsPage() {
   const [students, setStudents] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+
+  // Grade modal state
+  const [gradeStudent, setGradeStudent] = useState<any | null>(null);
+  const [grades, setGrades] = useState<StudentGrade[]>([]);
+  const [gradesLoading, setGradesLoading] = useState(false);
+  const [gradesError, setGradesError] = useState<string | null>(null);
+  const [edits, setEdits] = useState<Record<string, Edit>>({});
+  const [savingId, setSavingId] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -23,10 +54,104 @@ export default function AdminStudentsPage() {
     fetchData();
   }, []);
 
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 3000);
+    return () => clearTimeout(t);
+  }, [toast]);
+
   const filtered = students.filter(
     (s) =>
       (s.ho_ten || "").toLowerCase().includes(search.toLowerCase()) ||
       (s.ma_sv || "").toLowerCase().includes(search.toLowerCase()),
+  );
+
+  const openGrades = async (student: any) => {
+    setGradeStudent(student);
+    setGrades([]);
+    setEdits({});
+    setGradesError(null);
+    setGradesLoading(true);
+    try {
+      const res = await adminService.listGrades(student.ma_sv);
+      setGrades(res);
+    } catch (err: any) {
+      setGradesError(err.message || "Không thể tải điểm");
+    } finally {
+      setGradesLoading(false);
+    }
+  };
+
+  const closeGrades = () => {
+    setGradeStudent(null);
+    setGrades([]);
+    setEdits({});
+    setGradesError(null);
+  };
+
+  const handleChange = (id: string, field: Field, value: string) =>
+    setEdits((prev) => ({ ...prev, [id]: { ...prev[id], [field]: value } }));
+
+  const handleSave = async (g: StudentGrade) => {
+    const edit = edits[g.id];
+    if (!edit) return;
+
+    const tp = edit.diem_thanh_phan ?? toText(g.diem_thanh_phan);
+    const thi = edit.diem_thi ?? toText(g.diem_thi);
+
+    if (
+      (tp === "" && toText(g.diem_thanh_phan) !== "") ||
+      (thi === "" && toText(g.diem_thi) !== "")
+    ) {
+      setToast("Không được để trống điểm đã có");
+      return;
+    }
+    if (tp === "" && thi === "") {
+      setToast("Chưa nhập điểm");
+      return;
+    }
+    if (![tp, thi].every((v) => v === "" || isValidScore(v))) {
+      setToast("Điểm phải là số từ 0 đến 10");
+      return;
+    }
+
+    setSavingId(g.id);
+    try {
+      const res = await adminService.updateGrade({
+        ma_sv: g.ma_sv,
+        ma_lop_hp: g.ma_lop_hp,
+        lan_hoc: g.lan_hoc,
+        diem_thanh_phan: tp === "" ? null : Number(tp),
+        diem_thi: thi === "" ? null : Number(thi),
+      });
+
+      setGrades((prev) =>
+        prev.map((x) => (x.id === g.id ? { ...x, ...res.grade } : x)),
+      );
+      setEdits((prev) => {
+        const next = { ...prev };
+        delete next[g.id];
+        return next;
+      });
+      setToast(`Đã cập nhật điểm môn ${g.ten_mon}`);
+    } catch (err: any) {
+      setToast(err.message || "Cập nhật điểm thất bại");
+    } finally {
+      setSavingId(null);
+    }
+  };
+
+  const scoreInput = (g: StudentGrade, field: Field) => (
+    <input
+      type="number"
+      min={0}
+      max={10}
+      step={0.1}
+      className="grade-input"
+      value={edits[g.id]?.[field] ?? toText(g[field])}
+      disabled={savingId === g.id}
+      onChange={(e) => handleChange(g.id, field, e.target.value)}
+    />
   );
 
   return (
@@ -59,30 +184,27 @@ export default function AdminStudentsPage() {
                 <th>Hệ Đào Tạo (Mã CTĐT)</th>
                 <th>Năm Nhập Học</th>
                 <th>Trạng thái</th>
+                <th></th>
               </tr>
             </thead>
             <tbody>
               {loading && (
                 <tr>
-                  <td colSpan={5} className="empty">
+                  <td colSpan={6} className="empty">
                     <Loader2 className="spin" /> Đang tải dữ liệu...
                   </td>
                 </tr>
               )}
               {error && (
                 <tr>
-                  <td
-                    colSpan={5}
-                    className="empty"
-                    style={{ color: "var(--danger)" }}
-                  >
+                  <td colSpan={6} className="empty" style={{ color: "var(--danger)" }}>
                     {error}
                   </td>
                 </tr>
               )}
               {!loading && !error && filtered.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="empty">
+                  <td colSpan={6} className="empty">
                     Không tìm thấy sinh viên nào.
                   </td>
                 </tr>
@@ -106,12 +228,127 @@ export default function AdminStudentsPage() {
                         {s.trang_thai || "—"}
                       </span>
                     </td>
+                    <td>
+                      <button className="btn-mini" onClick={() => openGrades(s)}>
+                        <NotebookPen size={14} /> Xem điểm
+                      </button>
+                    </td>
                   </tr>
                 ))}
             </tbody>
           </table>
         </div>
       </div>
+
+      {gradeStudent && (
+        <div className="modal-overlay" onClick={closeGrades}>
+          <div
+            className="modal"
+            style={{ width: "min(1100px, 95vw)", maxWidth: "95vw" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-head">
+              <h2>
+                Điểm của {gradeStudent.ho_ten} — <code>{gradeStudent.ma_sv}</code>
+              </h2>
+              <button className="btn-icon" onClick={closeGrades} aria-label="Đóng">
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="modal-body">
+              {gradesLoading && (
+                <div className="empty">
+                  <Loader2 className="spin" /> Đang tải điểm...
+                </div>
+              )}
+              {gradesError && (
+                <div className="empty" style={{ color: "var(--danger)" }}>
+                  {gradesError}
+                </div>
+              )}
+              {!gradesLoading && !gradesError && grades.length === 0 && (
+                <div className="empty">Chưa có bản ghi điểm nào.</div>
+              )}
+
+              {!gradesLoading && !gradesError && grades.length > 0 && (
+                <div className="table-scroll">
+                  <table className="table">
+                    <thead>
+                      <tr>
+                        <th>Mã môn</th>
+                        <th>Tên môn</th>
+                        <th>TC</th>
+                        <th>Học kỳ</th>
+                        <th>Năm học</th>
+                        <th>Lần</th>
+                        <th>Điểm TP</th>
+                        <th>Điểm thi</th>
+                        <th>Tổng</th>
+                        <th>Chữ</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {grades.map((g) => {
+                        const edit = edits[g.id];
+                        const preview = edit
+                          ? previewTotal(
+                              g,
+                              edit.diem_thanh_phan ?? toText(g.diem_thanh_phan),
+                              edit.diem_thi ?? toText(g.diem_thi),
+                            )
+                          : null;
+                        return (
+                          <tr key={g.id}>
+                            <td>
+                              <b>{g.ma_mon}</b>
+                            </td>
+                            <td>
+                              {g.ten_mon}
+                              <br />
+                              <small>
+                                Tỷ lệ {g.ty_le_diem_thanh_phan}/{g.ty_le_diem_thi}
+                              </small>
+                            </td>
+                            <td>{g.so_tin_chi}</td>
+                            <td>{g.hoc_ky}</td>
+                            <td>{g.nam_hoc}</td>
+                            <td>{g.lan_hoc}</td>
+                            <td>{scoreInput(g, "diem_thanh_phan")}</td>
+                            <td>{scoreInput(g, "diem_thi")}</td>
+                            <td>
+                              <b>{preview ?? (toText(g.diem_cuoi) || "—")}</b>
+                              {preview !== null && <small> (tạm tính)</small>}
+                            </td>
+                            <td>{preview !== null ? "—" : (g.diem_chu ?? "—")}</td>
+                            <td>
+                              <button
+                                className="btn-mini"
+                                disabled={!edit || savingId !== null}
+                                onClick={() => handleSave(g)}
+                              >
+                                {savingId === g.id ? (
+                                  <Loader2 size={14} className="spin" />
+                                ) : (
+                                  <Save size={14} />
+                                )}{" "}
+                                Lưu
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {toast && <div className="toast">{toast}</div>}
     </div>
   );
 }

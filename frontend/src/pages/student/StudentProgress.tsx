@@ -48,27 +48,73 @@ const stripCols = (items: any[], list: string[]) =>
       : row,
   );
 
+/* ---------- Học kỳ ---------- */
+type Term = { key: string; label: string; year: number; semester: number };
+
+/** Lấy học kỳ THỰC HỌC của một dòng; môn chưa học trả về null */
+const termOf = (row: any): Term | null => {
+  const entries = Object.entries(row ?? {});
+  const find = (test: (n: string) => boolean) =>
+    String(entries.find(([k]) => test(norm(k)))?.[1] ?? "").trim();
+
+  const hk = find((n) => n.startsWith("hocky") && !n.startsWith("hockychuan"));
+  const nam = find((n) => n.startsWith("namhoc"));
+  if (!hk) return null;
+
+  return {
+    key: `${nam}|${hk}`,
+    label: `Học kỳ ${hk}${nam ? ` (${nam})` : ""}`,
+    year: parseInt(nam, 10) || 0,
+    semester: Number(hk.match(/\d+/)?.[0] ?? 0),
+  };
+};
+
+/** Danh sách học kỳ có trong dữ liệu, mới nhất đứng đầu */
+const listTerms = (items: any[]) => {
+  const map = new Map<string, Term>();
+  for (const row of items) {
+    const t = termOf(row);
+    if (t) map.set(t.key, t);
+  }
+  return [...map.values()].sort(
+    (a, b) => b.year - a.year || b.semester - a.semester,
+  );
+};
+
 /** Tiến độ học tập — API: progress-group */
 export default function StudentProgress() {
   const { data, loading, error, reload } = useStudentGroup("progress");
   const [q, setQ] = useState("");
   const [tab, setTab] = useState<TabKey>("progress"); // mặc định: Tiến độ
+  const [term, setTerm] = useState("current"); // "current" | "all" | mã học kỳ
+
+  const terms = useMemo(() => listTerms(data?.tien_do || []), [data]);
+  const currentTerm = terms[0]; // "Kỳ này" = học kỳ mới nhất có dữ liệu
+
+  // Không xác định được học kỳ nào thì hiện tất cả
+  const selectedKey =
+    term === "all"
+      ? null
+      : term === "current"
+        ? (currentTerm?.key ?? null)
+        : term;
 
   // Bọc dữ liệu mảng thành object { common, items } để GroupTable hiểu
-  const progress = useMemo(
-    () =>
-      filterGroup(
-        {
-          common: {},
-          items: stripCols(data?.tien_do || [], [
-            ...HIDDEN_ALL,
-            ...HIDDEN_PROGRESS,
-          ]),
-        },
-        q,
-      ),
-    [data, q],
-  );
+  const progress = useMemo(() => {
+    const all: any[] = data?.tien_do || [];
+    // Lọc theo học kỳ trên dữ liệu gốc, trước khi ẩn cột
+    const inTerm = selectedKey
+      ? all.filter((row) => termOf(row)?.key === selectedKey)
+      : all;
+    return filterGroup(
+      {
+        common: {},
+        items: stripCols(inTerm, [...HIDDEN_ALL, ...HIDDEN_PROGRESS]),
+      },
+      q,
+    );
+  }, [data, q, selectedKey]);
+
   const debt = useMemo(
     () =>
       filterGroup(
@@ -87,13 +133,15 @@ export default function StudentProgress() {
   );
 
   const noResult = "Không tìm thấy kết quả phù hợp";
+  const selectedLabel =
+    terms.find((t) => t.key === selectedKey)?.label ?? "Tất cả học kỳ";
 
   // Cấu hình từng mục: nhãn nút, tiêu đề bảng, dữ liệu, tên file CSV
   const tabs = {
     progress: {
       label: "Tiến độ",
       title: "Tiến độ học tập",
-      subtitle: "Trạng thái từng môn",
+      subtitle: `Trạng thái từng môn — ${selectedLabel}`,
       group: progress,
       file: "tien-do-hoc-tap.csv",
       pageSize: 15,
@@ -154,29 +202,54 @@ export default function StudentProgress() {
 
       {data && (
         <div className="sp-stack">
-          {/* Thanh chọn mục — chỉ hiện 1 bảng tại một thời điểm */}
-          <div
-            className="sp-tabs"
-            role="tablist"
-            aria-label="Chọn mục hiển thị"
-          >
-            {order.map((key) => {
-              const isActive = key === tab;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  role="tab"
-                  id={`sp-tab-${key}`}
-                  aria-selected={isActive}
-                  aria-controls="sp-tabpanel"
-                  className={`sp-tab${isActive ? " is-active" : ""}`}
-                  onClick={() => setTab(key)}
+          <div className="sp-filter-row">
+            {/* Thanh chọn mục — chỉ hiện 1 bảng tại một thời điểm */}
+            <div
+              className="sp-tabs"
+              role="tablist"
+              aria-label="Chọn mục hiển thị"
+            >
+              {order.map((key) => {
+                const isActive = key === tab;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    id={`sp-tab-${key}`}
+                    aria-selected={isActive}
+                    aria-controls="sp-tabpanel"
+                    className={`sp-tab${isActive ? " is-active" : ""}`}
+                    onClick={() => setTab(key)}
+                  >
+                    {tabs[key].label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Chọn học kỳ — chỉ áp dụng cho mục Tiến độ */}
+            {tab === "progress" && (
+              <label className="sp-term">
+                Học kỳ
+                <select
+                  value={currentTerm ? term : "all"}
+                  onChange={(e) => setTerm(e.target.value)}
                 >
-                  {tabs[key].label}
-                </button>
-              );
-            })}
+                  {currentTerm && (
+                    <option value="current">
+                      Kỳ này — {currentTerm.label}
+                    </option>
+                  )}
+                  <option value="all">Tất cả</option>
+                  {terms.map((t) => (
+                    <option key={t.key} value={t.key}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
           </div>
 
           <div
@@ -185,8 +258,9 @@ export default function StudentProgress() {
             aria-labelledby={`sp-tab-${tab}`}
             className={`sp-panel${tab === "debt" ? " sp-progress-debt" : ""}`}
           >
+            {/* key đổi theo học kỳ để bảng quay về trang 1 */}
             <ChartCard
-              key={tab}
+              key={`${tab}-${selectedKey}`}
               title={active.title}
               subtitle={active.subtitle}
             >

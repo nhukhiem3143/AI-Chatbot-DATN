@@ -88,11 +88,22 @@ export interface DocActionResult {
 
 export interface StudentGrade {
   id: string;
-  studentId: string;
-  name: string;
-  className: string;
-  course: string;
-  score: number;
+  ma_sv: string;
+  ma_lop_hp: string;
+  lan_hoc: number;
+  ma_mon: string;
+  ten_mon: string;
+  so_tin_chi: number;
+  ty_le_diem_thanh_phan: number;
+  ty_le_diem_thi: number;
+  hoc_ky: number;
+  nam_hoc: string;
+  diem_thanh_phan: number | string | null;
+  diem_thi: number | string | null;
+  diem_cuoi: number | string | null;
+  diem_chu: string | null;
+  diem_so: number | string | null;
+  trang_thai: string | null;
 }
 
 export interface DailyStat {

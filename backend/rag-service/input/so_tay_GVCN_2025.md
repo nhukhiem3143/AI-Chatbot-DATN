@@ -131,10 +131,7 @@ Chiến lược phát triển: Với phương châm “Trí thức không giới
 - Quản lý công nghiệp;
 - Kinh tế công nghiệp;
 - Ngôn ngữ Anh;
-- Kỹ thuật điều khiển và Tự động hóa;
 - Kỹ thuật máy tính;
-- Công nghệ kỹ thuật điện, điện tử ;
-- Công nghệ kỹ thuật cơ khí.
 
 **Ưu điểm chương trình:**
 
@@ -214,18 +211,6 @@ Em vui lòng hỏi giáo viên hướng dẫn để có thể nhận được s�
 #### 7. Việc thi hết môn/kết thúc học phần nếu trường hợp không thể tham gia thi có được xin hoãn thi không?
 
 Trong trường hợp em có việc bất khả kháng vào thời gian diễn ra kỳ thi kết thúc học phần mà không thể tham gia thi được, em có thể xin hoãn thi. Em làm đơn xin hoãn thi gửi thầy/cô chủ nhiệm; Kết quả học tập, điểm thành phần của các học phần em học tại kỳ đó sẽ được bảo lưu, đồng thời em sẽ thi các học phần xin hoãn đó vào kỳ thi kế tiếp.
-
-# KEY: faq_thuc_tap_do_an_tin_chi
-
-#### 8. Em thấy có môn thực tập và đồ án/khoá luận tốt nghiệp (12 tín chỉ) hệ kỹ sư trong đó bắt buộc (5tc) tự chọn (7tc), thầy cô có thể giải đáp rõ hơn giúp em học phần này được không?
-
-Đối với học phần thực tập, đồ án/khoá luận tốt nghiệp, 3 ngành đào tạo từ xa của nhà trường là ngành Kỹ thuật xây dựng, Quản lý công nghệp, Kinh tế công nghiệp, theo quy định số 1718 ngày 5/6/2024 của Hiệu trưởng Trường ĐHKTCN được quy định như sau:
-
-- **Đối với thực tập và đồ án TN ngành Kỹ thuật xây dựng:**
-  - Hệ Kỹ sư (tổng 12tc): Thực tập gồm 5tc, đồ án gồm 7tc, sinh viên có thể làm đồ án hoặc học 2 học phần thay thế đồ án là Thiết kế thi công công trình (3) và Thiết kế kết cấu công trình (4).
-  - Hệ Cử nhân (tổng 10tc): Thực tập gồm 3tc, đồ án gồm 7tc, sinh viên có thể làm đồ án hoặc học 2 học phần thay thế đồ án là Thiết kế thi công công trình (3) và Thiết kế kết cấu công trình (4).
-- **Đối với thực tập và khoá luận TN ngành QLCN:** tổng 9tc, trong đó thực tập TN 3tc, sinh viên có thể làm Khoá luận TN hoặc học 2 học phần thay thế là Cải tiến năng suất (3) và Đổi mới sáng tạo và khởi nghiệp (3).
-- **Đối với thực tập và khoá luận TN ngành KTCN:** tổng 9tc, trong đó thực tập TN 3tc, sinh viên có thể làm Khoá luận TN hoặc học 2 học phần thay thế là Kế toán môi trường (3) và Kế toán ngân hàng thương mại (3).
 
 # KEY: faq_truot_mon_hoc_lai
 

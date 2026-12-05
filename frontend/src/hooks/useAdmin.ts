@@ -123,25 +123,35 @@ export function useDocs() {
 export function useGrades() {
   const [rows, setRows] = useState<StudentGrade[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
-    adminService.listGrades().then((d) => {
-      if (!alive) return;
-      setRows(d);
-      setLoading(false);
-    });
+    adminService
+      .listGrades()
+      .then((d) => alive && setRows(d))
+      .catch(
+        (e) =>
+          alive &&
+          setError(e instanceof Error ? e.message : "Không tải được điểm"),
+      )
+      .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
     };
   }, []);
 
-  const update = useCallback(async (id: string, score: number) => {
-    setRows((rs) => rs.map((r) => (r.id === id ? { ...r, score } : r)));
-    await adminService.updateGrade(id, score);
-  }, []);
+  // Không cập nhật trước: điểm tổng do database tính nên chờ kết quả trả về
+  const update = useCallback(
+    async (data: Parameters<typeof adminService.updateGrade>[0]) => {
+      const { grade } = await adminService.updateGrade(data);
+      setRows((rs) => rs.map((r) => (r.id === grade.id ? grade : r)));
+      return grade;
+    },
+    [],
+  );
 
-  return { rows, loading, update };
+  return { rows, loading, error, update };
 }
 
 export function useTickets() {

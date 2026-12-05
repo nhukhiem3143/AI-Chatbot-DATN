@@ -8,7 +8,7 @@ import ContactPage from "./pages/ContactPage";
 import Login from "./pages/auth/Login";
 import StudentOverview from "./pages/student/StudentOverview";
 import StudentProfile from "./pages/student/StudentProfile";
-import StudentGrades from "./pages/student/StudentGrades";
+// import StudentGrades from "./pages/student/StudentGrades";
 import StudentProgress from "./pages/student/StudentProgress";
 import StudentRegister from "./pages/student/StudentRegister";
 import StudentExams from "./pages/student/StudentExams";
@@ -49,7 +49,7 @@ export default function App() {
           <Route path="student" element={<AppLayout />}>
             <Route index element={<StudentOverview />} />
             <Route path="profile" element={<StudentProfile />} />
-            <Route path="grades" element={<StudentGrades />} />
+            {/* <Route path="grades" element={<StudentGrades />} /> */}
             <Route path="progress" element={<StudentProgress />} />
             <Route path="register" element={<StudentRegister />} />
             <Route path="exams" element={<StudentExams />} />
