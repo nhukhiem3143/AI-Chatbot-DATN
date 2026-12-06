@@ -151,6 +151,35 @@ router.get('/grades', async (req, res) => {
   }
 });
 
+// Helper: tính điểm cuối + chữ + hệ 4 + trạng thái theo thang 40/60
+function computeFinalGrade(tp, thi, ratioTp, ratioThi) {
+  if (tp === null || thi === null) {
+    return {
+      diem_cuoi: null,
+      diem_chu: null,
+      diem_so: null,
+      trang_thai: 'Đang học',
+    };
+  }
+  const dc = Math.round((tp * ratioTp / 100 + thi * ratioThi / 100) * 100) / 100;
+  let chu, so;
+  if (dc >= 9.0) { chu = 'A+'; so = 4.0; }
+  else if (dc >= 8.5) { chu = 'A'; so = 3.7; }
+  else if (dc >= 8.0) { chu = 'B+'; so = 3.5; }
+  else if (dc >= 7.0) { chu = 'B'; so = 3.0; }
+  else if (dc >= 6.5) { chu = 'C+'; so = 2.5; }
+  else if (dc >= 5.5) { chu = 'C'; so = 2.0; }
+  else if (dc >= 5.0) { chu = 'D+'; so = 1.5; }
+  else if (dc >= 4.0) { chu = 'D'; so = 1.0; }
+  else { chu = 'F'; so = 0; }
+  return {
+    diem_cuoi: dc,
+    diem_chu: chu,
+    diem_so: so,
+    trang_thai: dc >= 4.0 ? 'Đạt' : 'Không đạt',
+  };
+}
+
 // PUT /api/admin/grades
 router.put('/grades', async (req, res) => {
   try {
@@ -169,7 +198,7 @@ router.put('/grades', async (req, res) => {
     const pool = await getPool();
     const key = [ma_sv, ma_lop_hp, lan_hoc];
 
-    // COALESCE: không gửi điểm nào thì giữ nguyên điểm đó
+    // Bước 1: cập nhật điểm thô (COALESCE giữ nguyên điểm không gửi)
     const [result] = await pool.query(
       `UPDATE ket_qua_hoc_tap
        SET diem_thanh_phan = COALESCE(?, diem_thanh_phan),
@@ -183,13 +212,31 @@ router.put('/grades', async (req, res) => {
       return res.status(404).json({ message: 'Không tìm thấy bản ghi điểm để cập nhật' });
     }
 
-    // Đọc lại để lấy điểm tổng do trigger tính
+    // Bước 2: đọc lại kèm tỷ lệ từ mon_hoc
     const [rows] = await pool.query(
       `${GRADE_SELECT} WHERE kq.ma_sv = ? AND kq.ma_lop_hp = ? AND kq.lan_hoc = ?`,
       key
     );
+    const r = rows[0];
 
-    res.json({ success: true, message: 'Cập nhật điểm thành công', grade: rows[0] });
+    // Bước 3: tính điểm cuối / chữ / hệ 4 / trạng thái theo thang 40/60
+    const final = computeFinalGrade(
+      r.diem_thanh_phan === null ? null : Number(r.diem_thanh_phan),
+      r.diem_thi === null ? null : Number(r.diem_thi),
+      Number(r.ty_le_diem_thanh_phan),
+      Number(r.ty_le_diem_thi),
+    );
+
+    await pool.query(
+      `UPDATE ket_qua_hoc_tap
+       SET diem_cuoi = ?, diem_chu = ?, diem_so = ?, trang_thai = ?, ngay_cap_nhat = NOW()
+       WHERE ma_sv = ? AND ma_lop_hp = ? AND lan_hoc = ?`,
+      [final.diem_cuoi, final.diem_chu, final.diem_so, final.trang_thai, ...key]
+    );
+
+    Object.assign(r, final);
+
+    res.json({ success: true, message: 'Cập nhật điểm thành công', grade: r });
   } catch (error) {
     console.error('Lỗi cập nhật điểm:', error);
     res.status(500).json({ message: 'Lỗi Server: ' + error.message });

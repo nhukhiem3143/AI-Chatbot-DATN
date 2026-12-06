@@ -11,13 +11,26 @@ type Edit = Partial<Record<Field, string>>;
 const toText = (v: number | string | null | undefined) =>
   v === null || v === undefined || v === "" ? "" : String(Number(v));
 
-/** Tạm tính điểm tổng, làm tròn 2 chữ số giống trigger trong database */
+/** Tạm tính điểm tổng, làm tròn 2 chữ số (cùng công thức với backend / trigger). */
 const previewTotal = (g: StudentGrade, tp: string, thi: string) => {
   if (tp === "" || thi === "") return null;
-  const sum =
-    Math.round(Number(tp) * 100) * Number(g.ty_le_diem_thanh_phan) +
-    Math.round(Number(thi) * 100) * Number(g.ty_le_diem_thi);
-  return Math.round(sum / 100) / 100;
+  const val =
+    (Number(tp) * Number(g.ty_le_diem_thanh_phan)) / 100 +
+    (Number(thi) * Number(g.ty_le_diem_thi)) / 100;
+  return Math.round(val * 100) / 100;
+};
+
+/** Quy đổi điểm hệ 10 sang điểm chữ + hệ 4 (đồng bộ thang mới). */
+const previewLetter = (score: number): { chu: string; so: number } => {
+  if (score >= 9.0) return { chu: "A+", so: 4.0 };
+  if (score >= 8.5) return { chu: "A",  so: 3.7 };
+  if (score >= 8.0) return { chu: "B+", so: 3.5 };
+  if (score >= 7.0) return { chu: "B",  so: 3.0 };
+  if (score >= 6.5) return { chu: "C+", so: 2.5 };
+  if (score >= 5.5) return { chu: "C",  so: 2.0 };
+  if (score >= 5.0) return { chu: "D+", so: 1.5 };
+  if (score >= 4.0) return { chu: "D",  so: 1.0 };
+  return { chu: "F", so: 0 };
 };
 
 const isValidScore = (v: string) => {
@@ -317,11 +330,19 @@ export default function AdminStudentsPage() {
                             <td>{g.lan_hoc}</td>
                             <td>{scoreInput(g, "diem_thanh_phan")}</td>
                             <td>{scoreInput(g, "diem_thi")}</td>
-                            <td>
-                              <b>{preview ?? (toText(g.diem_cuoi) || "—")}</b>
-                              {preview !== null && <small> (tạm tính)</small>}
+                          <td>
+                            <b>{preview ?? (toText(g.diem_cuoi) || "—")}</b>
+                            {preview !== null && (
+                              <small>
+                                {" "}({previewLetter(preview).chu} – {previewLetter(preview).so.toFixed(1)})
+                              </small>
+                            )}
+                          </td>
+                          <td>
+                              {preview !== null
+                                ? previewLetter(preview).chu
+                                : (g.diem_chu ?? "—")}
                             </td>
-                            <td>{preview !== null ? "—" : (g.diem_chu ?? "—")}</td>
                             <td>
                               <button
                                 className="btn-mini"
