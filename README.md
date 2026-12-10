@@ -87,22 +87,25 @@ Dự án được triển khai dưới dạng các Docker Container độc lập
    ```bash
    git clone https://github.com/nhukhiem3143/AI-Chatbot-DATN.git
    cd AI-Chatbot-DATN
+
 Cấu hình biến môi trường:
 Tạo file .env từ file mẫu (nếu có) và điền các API Key cần thiết (OpenAI, Gemini, v.v.).
 
-bash
+```bash
 cp .env.example .env
+```
 Khởi chạy hệ thống bằng Docker:
-
-bash
+```bash
 docker compose up -d --build
+```
 Truy cập ứng dụng:
+```bash
 Giao diện chính: http://localhost:5173
 API AI Service: http://localhost:8000
 API Intent Service: http://localhost:8001
 phpMyAdmin (MySQL): http://localhost:8080
 Redis Insight: http://localhost:5540
-
+```
 # Cấu trúc thư mục
 ```text
 AI-Chatbot-DATN/
@@ -116,6 +119,6 @@ AI-Chatbot-DATN/
 └── README.md          # Tài liệu dự án
 ```
 # Tác giả
-**Nguyễn Như Khiêm**
-*Sinh viên Trường Đại học Kỹ thuật Công nghiệp (TNUT).*
+**Nguyễn Như Khiêm**  
+*Sinh viên Trường Đại học Kỹ thuật Công nghiệp (TNUT).*  
 *Đồ án Tốt nghiệp: Xây dựng hệ thống chatbot hỗ trợ sinh viên và tư vấn học vụ cho sinh viên hệ đào tạo từ xa.*
