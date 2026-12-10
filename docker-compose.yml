@@ -1,7 +1,6 @@
 # Compose: intent + ai + mysql + data-service + frontend + redis
 # Model embedding KHÔNG được load lúc khởi động: ai-service chỉ load bge-m3 khi
 # upload/reindex tài liệu đầu tiên trên trang Admin (hoặc khi có câu hỏi chat đầu tiên).
-# Reranker tắt hẳn.
 
 services:
   # ===== job nạp dữ liệu thủ công: KHÔNG tự chạy khi `up` (profile tools) =====

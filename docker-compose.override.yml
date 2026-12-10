@@ -3,7 +3,6 @@ services:
     image: cloudflare/cloudflared:latest
     container_name: cloudflared-local
     restart: unless-stopped
-    # Thay <TOKEN_CUA_BAN> bằng chuỗi token bạn copy ở Bước 1
     command: tunnel --no-autoupdate run --token eyJhIjoiYjg5OWYxYmNhZjU4Nzc4MWZjMmNhMzliZjIxMjA1YzIiLCJ0IjoiZGNjMzhhODEtYTNkNy00MzdhLTg4ZWMtYzFjN2Y2ZmMyMmE3IiwicyI6Ik9EUXhNbUkzTmpjdE1qRXlOUzAwWm1RekxXSmhObVl0Wm1Gak4yUTROR1kzT1dNeCJ9
     depends_on:
       - frontend

@@ -12,6 +12,7 @@ const config = {
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME,
     port: parseInt(process.env.DB_PORT),
+    allowPublicKeyRetrieval: true,
     waitForConnections: true,
     connectionLimit: 10,
     queueLimit: 0
@@ -26,7 +27,7 @@ let pool = null;
 async function getPool() {
     if (!pool) {
         pool = mysql.createPool(config);
-        console.log("\x1b[32m%s\x1b[0m",'✓ Đã kết nối MySQL');
+        console.log("\x1b[32m%s\x1b[0m", '✓ Đã kết nối MySQL');
     }
     return pool;
 }
@@ -35,7 +36,7 @@ async function closePool() {
     if (pool) {
         await pool.end();
         pool = null;
-        console.log("\x1b[31m%s\x1b[0m",'✓ Đã đóng kết nối MySQL');
+        console.log("\x1b[31m%s\x1b[0m", '✓ Đã đóng kết nối MySQL');
     }
 }
 
